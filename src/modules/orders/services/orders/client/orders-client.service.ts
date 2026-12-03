@@ -5,13 +5,25 @@ import { OrderCreatedEvent } from '../../../../notifications/models/notification
 import { JwtPayload } from '../../../../user/models/auth-request.models';
 import { CreateOrderDto } from '../../../dto/create-order.dto';
 import { ListOrdersQueryDto } from '../../../dto/list-orders-query.dto';
+import { QuoteOrderDto } from '../../../dto/quote-order.dto';
 import {
   OrderPaymentStatus,
   OrderStatus,
 } from '../../../entities/enums/order.enum';
 import { Order } from '../../../entities/order.entity';
-import { OrdersListResponse } from '../../../models/order.models';
+import {
+  toAmountString,
+  toCheckoutQuoteResponse,
+} from '../../../helpers/order-pricing/order-pricing.helpers';
+import {
+  CheckoutQuote,
+  CheckoutQuoteResponse,
+  OrderCustomer,
+  OrderItemPayload,
+  OrdersListResponse,
+} from '../../../models/order.models';
 import { OrderClientRepository } from '../../../repositories/order/client/order-client.repository';
+import { CheckoutService } from '../../checkout/checkout.service';
 import { OrderEmailService } from '../../email/order-email.service';
 import {
   resolvePagination,
@@ -25,38 +37,66 @@ export class OrdersClientService {
 
   constructor(
     private readonly orderClientRepository: OrderClientRepository,
+    private readonly checkoutService: CheckoutService,
     private readonly orderEmailService: OrderEmailService,
     private readonly eventEmitter: EventEmitter2,
   ) {}
 
-  async createOrder(dto: CreateOrderDto): Promise<Order> {
-    await this.orderClientRepository.validateProductsForShop(
-      dto.shopId,
-      dto.items.map((item) => item.productId),
-    );
+  /** What the cart costs now; checks the promo code without using it. */
+  async quoteOrder(
+    dto: QuoteOrderDto,
+    requester?: JwtPayload,
+  ): Promise<CheckoutQuoteResponse> {
+    const quote = await this.checkoutService.quoteOrder({
+      shopId: dto.shopId,
+      items: dto.items,
+      couponCode: dto.couponCode,
+      customer: this.toCustomer(dto, requester),
+    });
+
+    return toCheckoutQuoteResponse(quote);
+  }
+
+  /**
+   * The user comes from the access token (guests have none) and the amounts
+   * from the catalog, so a client can't order for someone else or set prices.
+   */
+  async createOrder(
+    dto: CreateOrderDto,
+    requester?: JwtPayload,
+  ): Promise<Order> {
+    const customer = this.toCustomer(dto, requester);
+    const quote = await this.checkoutService.quoteOrder({
+      shopId: dto.shopId,
+      items: dto.items,
+      couponCode: dto.couponCode,
+      customer,
+    });
 
     const order = this.orderClientRepository.create({
       shopId: dto.shopId,
-      userId: dto.userId ?? null,
+      userId: customer.userId,
       shippingNumber: dto.shippingNumber,
       firstName: dto.firstName ?? null,
       lastName: dto.lastName ?? null,
       middleName: dto.middleName ?? null,
       email: dto.email ?? null,
       phoneNumber: dto.phoneNumber ?? null,
-      subtotalAmount: String(dto.subtotalAmount),
-      discountAmount: String(dto.discountAmount),
-      totalAmount: String(dto.totalAmount),
+      subtotalAmount: toAmountString(quote.subtotalKopecks),
+      discountAmount: toAmountString(quote.discountKopecks),
+      totalAmount: toAmountString(quote.totalKopecks),
+      couponId: quote.coupon?.id ?? null,
+      couponCode: quote.coupon?.code ?? null,
       paymentMethod: dto.paymentMethod,
-      paymentStatus: dto.paymentStatus ?? OrderPaymentStatus.UNPAID,
+      paymentStatus: OrderPaymentStatus.UNPAID,
       shippingMethod: dto.shippingMethod,
-      status: dto.status ?? OrderStatus.PENDING,
+      status: OrderStatus.PENDING,
     });
 
-    const savedOrder =
-      await this.orderClientRepository.saveWithNextOrderNumber(order);
-
-    await this.orderClientRepository.replaceItems(savedOrder.id, dto.items);
+    const savedOrder = await this.orderClientRepository.createWithItems(
+      order,
+      this.toItemPayloads(quote),
+    );
 
     const createdOrder = await this.orderClientRepository.findById(
       savedOrder.id,
@@ -74,6 +114,25 @@ export class OrdersClientService {
     this.emitOrderCreated(createdOrder);
 
     return createdOrder;
+  }
+
+  private toCustomer(
+    dto: QuoteOrderDto,
+    requester?: JwtPayload,
+  ): OrderCustomer {
+    return {
+      userId: requester?.sub ?? null,
+      phoneNumber: dto.phoneNumber ?? null,
+    };
+  }
+
+  private toItemPayloads(quote: CheckoutQuote): OrderItemPayload[] {
+    return quote.lines.map((line) => ({
+      productId: line.productId,
+      variationId: line.variationId,
+      unitPrice: toAmountString(line.unitPriceKopecks),
+      quantity: line.quantity,
+    }));
   }
 
   /** Listeners run asynchronously and never fail the order. */

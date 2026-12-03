@@ -1,7 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { ListOrdersByUserQueryDto } from '../../../dto/list-orders-by-user-query.dto';
 import { ListOrdersQueryDto } from '../../../dto/list-orders-query.dto';
+import { OrderStatus } from '../../../entities/enums/order.enum';
 import { Order } from '../../../entities/order.entity';
+import { getCouponUsageDelta } from '../../../helpers/coupon/coupon.helpers';
 import { OrdersListResponse } from '../../../models/order.models';
 import { OrderRepository } from '../../../repositories/order/admin/order.repository';
 import { OrdersStatusService } from '../common/orders-status.service';
@@ -50,9 +52,15 @@ export class OrdersService extends OrdersStatusService {
     return this.orderRepository.findById(id);
   }
 
+  /** Deleting an order returns its coupon use, like cancelling it. */
   async removeOrder(id: string): Promise<MessageResponse> {
     const order = await this.orderRepository.findById(id);
-    await this.orderRepository.remove(order);
+    const couponUsageDelta = getCouponUsageDelta(
+      order.couponId,
+      order.status,
+      OrderStatus.CANCELLED,
+    );
+    await this.orderRepository.removeWithCouponUsage(order, couponUsageDelta);
     return { message: ORDER_MESSAGES.REMOVED };
   }
 }

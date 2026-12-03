@@ -1,3 +1,4 @@
+import { BadRequestException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { Product } from '../../../../catalog/entities/product.entity';
@@ -8,18 +9,11 @@ import { OrderClientRepository } from './order-client.repository';
 describe('OrderClientRepository', () => {
   let repository: OrderClientRepository;
   let typeOrmRepository: any;
-  let itemRepository: any;
   let productRepository: any;
 
   beforeEach(async () => {
     typeOrmRepository = {
       create: jest.fn(),
-    };
-
-    itemRepository = {
-      delete: jest.fn(),
-      create: jest.fn(),
-      save: jest.fn(),
     };
 
     productRepository = {
@@ -32,10 +26,6 @@ describe('OrderClientRepository', () => {
         {
           provide: getRepositoryToken(Order),
           useValue: typeOrmRepository,
-        },
-        {
-          provide: getRepositoryToken(OrderProduct),
-          useValue: itemRepository,
         },
         {
           provide: getRepositoryToken(Product),
@@ -62,89 +52,139 @@ describe('OrderClientRepository', () => {
     expect(result).toEqual(order);
   });
 
-  describe('saveWithNextOrderNumber', () => {
+  describe('createWithItems', () => {
     let manager: any;
-    let queryBuilder: any;
+    let numberQueryBuilder: any;
+    let couponQueryBuilder: any;
+    const items = [
+      {
+        productId: 'p1',
+        variationId: 'v1',
+        unitPrice: '10.50',
+        quantity: 2,
+      },
+    ];
 
     beforeEach(() => {
-      queryBuilder = {
+      numberQueryBuilder = {
         select: jest.fn().mockReturnThis(),
         where: jest.fn().mockReturnThis(),
-        getRawOne: jest.fn(),
+        getRawOne: jest.fn().mockResolvedValue({ lastOrderNumber: '41' }),
+      };
+      couponQueryBuilder = {
+        update: jest.fn().mockReturnThis(),
+        set: jest.fn().mockReturnThis(),
+        where: jest.fn().mockReturnThis(),
+        andWhere: jest.fn().mockReturnThis(),
+        execute: jest.fn().mockResolvedValue({ affected: 1 }),
       };
       manager = {
         query: jest.fn().mockResolvedValue(undefined),
-        createQueryBuilder: jest.fn().mockReturnValue(queryBuilder),
-        save: jest.fn().mockImplementation((_entity, order) => order),
+        createQueryBuilder: jest.fn((entity?: unknown) =>
+          entity === Order ? numberQueryBuilder : couponQueryBuilder,
+        ),
+        create: jest.fn((_entity, payload) => payload),
+        save: jest.fn((entity, value) =>
+          entity === Order ? { ...value, id: 'order-id' } : value,
+        ),
       };
       typeOrmRepository.manager = {
         transaction: jest.fn((callback) => callback(manager)),
       };
     });
 
-    it('should assign the previous shop order number plus one', async () => {
-      queryBuilder.getRawOne.mockResolvedValue({ lastOrderNumber: '41' });
-
-      const result = await repository.saveWithNextOrderNumber({
-        shopId: 'shop-id',
-      } as any);
+    it('should save the order with the next number and its items', async () => {
+      const result = await repository.createWithItems(
+        { shopId: 'shop-id', couponId: null } as any,
+        items,
+      );
 
       expect(manager.query).toHaveBeenCalledWith(
         'SELECT pg_advisory_xact_lock(hashtext($1))',
         ['shop-id'],
       );
-      expect(queryBuilder.where).toHaveBeenCalledWith(
+      expect(numberQueryBuilder.where).toHaveBeenCalledWith(
         'order.shopId = :shopId',
         { shopId: 'shop-id' },
       );
       expect(manager.save).toHaveBeenCalledWith(Order, {
         shopId: 'shop-id',
+        couponId: null,
         orderNumber: '42',
       });
+      expect(manager.save).toHaveBeenCalledWith(OrderProduct, [
+        { ...items[0], orderId: 'order-id' },
+      ]);
+      expect(couponQueryBuilder.execute).not.toHaveBeenCalled();
       expect(result.orderNumber).toBe('42');
     });
 
     it('should start from 1 when the shop has no orders', async () => {
-      queryBuilder.getRawOne.mockResolvedValue(undefined);
+      numberQueryBuilder.getRawOne.mockResolvedValue(undefined);
 
-      const result = await repository.saveWithNextOrderNumber({
-        shopId: 'shop-id',
-      } as any);
+      const result = await repository.createWithItems(
+        { shopId: 'shop-id' } as any,
+        items,
+      );
 
       expect(result.orderNumber).toBe('1');
     });
+
+    it('should take a coupon use within the limit', async () => {
+      await repository.createWithItems(
+        { shopId: 'shop-id', couponId: 'coupon-id' } as any,
+        items,
+      );
+
+      expect(couponQueryBuilder.where).toHaveBeenCalledWith('id = :couponId', {
+        couponId: 'coupon-id',
+      });
+      expect(couponQueryBuilder.andWhere).toHaveBeenCalledWith(
+        '(usage_limit IS NULL OR used_count < usage_limit)',
+      );
+      expect(couponQueryBuilder.set.mock.calls[0][0].usedCount()).toBe(
+        'used_count + 1',
+      );
+    });
+
+    it('should fail without saving when the coupon limit is reached', async () => {
+      couponQueryBuilder.execute.mockResolvedValue({ affected: 0 });
+
+      await expect(
+        repository.createWithItems(
+          { shopId: 'shop-id', couponId: 'coupon-id' } as any,
+          items,
+        ),
+      ).rejects.toThrow(BadRequestException);
+      expect(manager.save).not.toHaveBeenCalled();
+    });
   });
 
-  it('should replace order items', async () => {
-    const items = [
-      { productId: 'p1', unitPrice: 10.5, quantity: 2 },
-      { productId: 'p2', unitPrice: 2, quantity: 1 },
-    ];
-    const created = [
-      { orderId: 'order-id', productId: 'p1', unitPrice: '10.5', quantity: 2 },
-      { orderId: 'order-id', productId: 'p2', unitPrice: '2', quantity: 1 },
-    ];
+  describe('findProductsForPricing', () => {
+    it('should load the shop products with their variations', async () => {
+      const products = [{ id: 'p1' }];
+      productRepository.find.mockResolvedValue(products);
 
-    itemRepository.delete.mockResolvedValue(undefined);
-    itemRepository.create.mockImplementation((payload) => payload);
-    itemRepository.save.mockResolvedValue(created);
+      const result = await repository.findProductsForPricing('shop-id', [
+        'p1',
+        'p1',
+      ]);
 
-    const result = await repository.replaceItems('order-id', items);
+      expect(productRepository.find).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { shopId: 'shop-id', id: expect.anything() },
+          relations: { variations: true },
+        }),
+      );
+      expect(result).toEqual(products);
+    });
 
-    expect(itemRepository.delete).toHaveBeenCalledWith({ orderId: 'order-id' });
-    expect(itemRepository.create).toHaveBeenCalledTimes(2);
-    expect(itemRepository.save).toHaveBeenCalledWith(created);
-    expect(result).toEqual(created);
-  });
+    it('should skip the lookup when there are no products', async () => {
+      const result = await repository.findProductsForPricing('shop-id', []);
 
-  it('should clear order items when list is empty', async () => {
-    itemRepository.delete.mockResolvedValue(undefined);
-
-    const result = await repository.replaceItems('order-id', []);
-
-    expect(itemRepository.delete).toHaveBeenCalledWith({ orderId: 'order-id' });
-    expect(itemRepository.save).not.toHaveBeenCalled();
-    expect(result).toEqual([]);
+      expect(productRepository.find).not.toHaveBeenCalled();
+      expect(result).toEqual([]);
+    });
   });
 
   it('should return the first image url per product by sort order', async () => {
@@ -175,29 +215,5 @@ describe('OrderClientRepository', () => {
 
     expect(productRepository.find).not.toHaveBeenCalled();
     expect(result).toEqual(new Map());
-  });
-
-  it('should validate products for shop', async () => {
-    productRepository.find.mockResolvedValue([{ id: 'p1' }, { id: 'p2' }]);
-
-    await repository.validateProductsForShop('shop-id', ['p1', 'p2']);
-
-    expect(productRepository.find).toHaveBeenCalledWith({
-      where: {
-        shopId: 'shop-id',
-        id: expect.anything(),
-      },
-      select: {
-        id: true,
-      },
-    });
-  });
-
-  it('should throw when products are missing for shop', async () => {
-    productRepository.find.mockResolvedValue([{ id: 'p1' }]);
-
-    await expect(
-      repository.validateProductsForShop('shop-id', ['p1', 'p2']),
-    ).rejects.toThrow('Невідомі ID продуктів для цього магазину: p2');
   });
 });

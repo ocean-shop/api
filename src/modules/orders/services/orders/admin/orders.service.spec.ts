@@ -16,7 +16,8 @@ describe('OrdersService', () => {
       findAllByShopIdAndUserId: jest.fn(),
       findById: jest.fn(),
       save: jest.fn(),
-      remove: jest.fn(),
+      saveWithCouponUsage: jest.fn(),
+      removeWithCouponUsage: jest.fn(),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -91,15 +92,56 @@ describe('OrdersService', () => {
   });
 
   it('should remove order', async () => {
-    const order = { id: 'order-id' } as any;
+    const order = {
+      id: 'order-id',
+      couponId: null,
+      status: OrderStatus.PENDING,
+    } as any;
     jest.mocked(orderRepository.findById).mockResolvedValue(order);
-    jest.mocked(orderRepository.remove).mockResolvedValue(order);
+    jest.mocked(orderRepository.removeWithCouponUsage).mockResolvedValue(order);
 
     const result = await service.removeOrder('order-id');
 
     expect(orderRepository.findById).toHaveBeenCalledWith('order-id');
-    expect(orderRepository.remove).toHaveBeenCalledWith(order);
+    expect(orderRepository.removeWithCouponUsage).toHaveBeenCalledWith(
+      order,
+      0,
+    );
     expect(result).toEqual({ message: 'Замовлення успішно видалено' });
+  });
+
+  it('should release the coupon use when removing an active order', async () => {
+    const order = {
+      id: 'order-id',
+      couponId: 'coupon-id',
+      status: OrderStatus.PROCESSING,
+    } as any;
+    jest.mocked(orderRepository.findById).mockResolvedValue(order);
+    jest.mocked(orderRepository.removeWithCouponUsage).mockResolvedValue(order);
+
+    await service.removeOrder('order-id');
+
+    expect(orderRepository.removeWithCouponUsage).toHaveBeenCalledWith(
+      order,
+      -1,
+    );
+  });
+
+  it('should not release the coupon use twice for a cancelled order', async () => {
+    const order = {
+      id: 'order-id',
+      couponId: 'coupon-id',
+      status: OrderStatus.CANCELLED,
+    } as any;
+    jest.mocked(orderRepository.findById).mockResolvedValue(order);
+    jest.mocked(orderRepository.removeWithCouponUsage).mockResolvedValue(order);
+
+    await service.removeOrder('order-id');
+
+    expect(orderRepository.removeWithCouponUsage).toHaveBeenCalledWith(
+      order,
+      0,
+    );
   });
 
   it('should update payment status', async () => {
@@ -126,16 +168,16 @@ describe('OrdersService', () => {
     const order = { id: 'order-id', status: OrderStatus.PENDING } as any;
     const saved = { ...order, status: OrderStatus.PROCESSING };
     jest.mocked(orderRepository.findById).mockResolvedValue(order);
-    jest.mocked(orderRepository.save).mockResolvedValue(saved);
+    jest.mocked(orderRepository.saveWithCouponUsage).mockResolvedValue(saved);
 
     const result = await service.updateStatus('order-id', {
       status: OrderStatus.PROCESSING,
     });
 
-    expect(orderRepository.save).toHaveBeenCalledWith({
-      id: 'order-id',
-      status: OrderStatus.PROCESSING,
-    });
+    expect(orderRepository.saveWithCouponUsage).toHaveBeenCalledWith(
+      { id: 'order-id', status: OrderStatus.PROCESSING },
+      0,
+    );
     expect(result).toEqual(saved);
   });
 });

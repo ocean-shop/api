@@ -10,6 +10,7 @@ import {
 } from 'typeorm';
 import { Shop } from '../../catalog/entities/shop.entity';
 import { User } from '../../user/entities/user.entity';
+import { Coupon } from './coupon.entity';
 import {
   OrderPaymentMethod,
   OrderPaymentStatus,
@@ -76,6 +77,13 @@ export class Order {
   @Column({ type: 'numeric', precision: 10, scale: 2, name: 'total_amount' })
   totalAmount: string;
 
+  @Column({ type: 'uuid', name: 'coupon_id', nullable: true })
+  couponId: string | null;
+
+  /** Snapshot of the applied code; survives the coupon being deleted. */
+  @Column({ type: 'varchar', length: 50, name: 'coupon_code', nullable: true })
+  couponCode: string | null;
+
   @Column({
     type: 'enum',
     enum: OrderPaymentMethod,
@@ -122,6 +130,10 @@ export class Order {
   @ManyToOne(() => User, { onDelete: 'CASCADE', nullable: true })
   @JoinColumn({ name: 'user_id' })
   user: User | null;
+
+  @ManyToOne(() => Coupon, { onDelete: 'SET NULL', nullable: true })
+  @JoinColumn({ name: 'coupon_id' })
+  coupon: Coupon | null;
 
   @OneToMany(() => OrderProduct, (orderProduct) => orderProduct.order, {
     cascade: true,

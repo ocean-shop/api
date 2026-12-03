@@ -15,13 +15,14 @@ class TestOrdersStatusService extends OrdersStatusService {
 describe('OrdersStatusService', () => {
   let service: TestOrdersStatusService;
   let orderQueryRepository: jest.Mocked<
-    Pick<OrderQueryRepository, 'findById' | 'save'>
+    Pick<OrderQueryRepository, 'findById' | 'save' | 'saveWithCouponUsage'>
   >;
 
   beforeEach(() => {
     orderQueryRepository = {
       findById: jest.fn(),
       save: jest.fn(),
+      saveWithCouponUsage: jest.fn(),
     };
 
     service = new TestOrdersStatusService(
@@ -86,18 +87,60 @@ describe('OrdersStatusService', () => {
       const order = { id: 'order-id', status: OrderStatus.PENDING } as any;
       const saved = { ...order, status: OrderStatus.PROCESSING };
       orderQueryRepository.findById.mockResolvedValue(order);
-      orderQueryRepository.save.mockResolvedValue(saved);
+      orderQueryRepository.saveWithCouponUsage.mockResolvedValue(saved);
 
       const result = await service.updateStatus('order-id', {
         status: OrderStatus.PROCESSING,
       });
 
       expect(orderQueryRepository.findById).toHaveBeenCalledWith('order-id');
-      expect(orderQueryRepository.save).toHaveBeenCalledWith({
-        id: 'order-id',
-        status: OrderStatus.PROCESSING,
-      });
+      expect(orderQueryRepository.saveWithCouponUsage).toHaveBeenCalledWith(
+        { id: 'order-id', status: OrderStatus.PROCESSING },
+        0,
+      );
       expect(result).toEqual(saved);
+    });
+
+    it('should return the coupon use when the order is cancelled', async () => {
+      const order = {
+        id: 'order-id',
+        couponId: 'coupon-id',
+        status: OrderStatus.PENDING,
+      } as any;
+      orderQueryRepository.findById.mockResolvedValue(order);
+      orderQueryRepository.saveWithCouponUsage.mockImplementation(
+        async (value) => value,
+      );
+
+      await service.updateStatus('order-id', {
+        status: OrderStatus.CANCELLED,
+      });
+
+      expect(orderQueryRepository.saveWithCouponUsage).toHaveBeenCalledWith(
+        expect.objectContaining({ status: OrderStatus.CANCELLED }),
+        -1,
+      );
+    });
+
+    it('should take the coupon use again when a cancelled order is restored', async () => {
+      const order = {
+        id: 'order-id',
+        couponId: 'coupon-id',
+        status: OrderStatus.CANCELLED,
+      } as any;
+      orderQueryRepository.findById.mockResolvedValue(order);
+      orderQueryRepository.saveWithCouponUsage.mockImplementation(
+        async (value) => value,
+      );
+
+      await service.updateStatus('order-id', {
+        status: OrderStatus.PENDING,
+      });
+
+      expect(orderQueryRepository.saveWithCouponUsage).toHaveBeenCalledWith(
+        expect.objectContaining({ status: OrderStatus.PENDING }),
+        1,
+      );
     });
 
     it('should not touch the payment status', async () => {
@@ -107,7 +150,9 @@ describe('OrdersStatusService', () => {
         paymentStatus: OrderPaymentStatus.PAID,
       } as any;
       orderQueryRepository.findById.mockResolvedValue(order);
-      orderQueryRepository.save.mockImplementation(async (value) => value);
+      orderQueryRepository.saveWithCouponUsage.mockImplementation(
+        async (value) => value,
+      );
 
       const result = await service.updateStatus('order-id', {
         status: OrderStatus.PROCESSING,
@@ -124,7 +169,7 @@ describe('OrdersStatusService', () => {
       await expect(
         service.updateStatus('missing', { status: OrderStatus.PROCESSING }),
       ).rejects.toThrow(NotFoundException);
-      expect(orderQueryRepository.save).not.toHaveBeenCalled();
+      expect(orderQueryRepository.saveWithCouponUsage).not.toHaveBeenCalled();
     });
   });
 });

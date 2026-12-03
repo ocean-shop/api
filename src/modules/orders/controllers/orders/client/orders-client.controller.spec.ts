@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { JwtAuthGuard } from '../../../../user/guards/jwt-auth/jwt-auth.guard';
+import { OptionalJwtAuthGuard } from '../../../../user/guards/optional-jwt-auth/optional-jwt-auth.guard';
 import { RolesGuard } from '../../../../user/guards/roles/roles.guard';
 import {
   OrderPaymentMethod,
@@ -15,6 +16,7 @@ describe('OrdersClientController', () => {
   beforeEach(async () => {
     const ordersClientServiceMock = {
       createOrder: jest.fn(),
+      quoteOrder: jest.fn(),
       listOrdersByUser: jest.fn(),
       getOrderById: jest.fn(),
     };
@@ -29,6 +31,8 @@ describe('OrdersClientController', () => {
       .useValue({ canActivate: jest.fn(() => true) })
       .overrideGuard(RolesGuard)
       .useValue({ canActivate: jest.fn(() => true) })
+      .overrideGuard(OptionalJwtAuthGuard)
+      .useValue({ canActivate: jest.fn(() => true) })
       .compile();
 
     controller = module.get<OrdersClientController>(OrdersClientController);
@@ -39,32 +43,55 @@ describe('OrdersClientController', () => {
     expect(controller).toBeDefined();
   });
 
-  it('should create order', async () => {
+  it('should create order for the token user', async () => {
     const dto = {
       shopId: '98f21967-fce6-4ceb-af61-304913f593a7',
-      userId: '7208ff32-031d-4869-91e8-8a0bdd080f3e',
       shippingNumber: 'TTN-1001',
-      subtotalAmount: 100,
-      discountAmount: 10,
-      totalAmount: 90,
       paymentMethod: OrderPaymentMethod.CARD,
       shippingMethod: OrderShippingMethod.NOVA,
+      couponCode: 'SUMMER10',
       items: [
         {
           productId: 'a45805b4-d5d7-47d4-9f44-d73e786ef618',
-          unitPrice: 45,
           quantity: 2,
         },
       ],
     };
-    const expected = { id: '1', ...dto };
+    const request = { user: { sub: 'user-id', role: 'user' } } as any;
+    const expected = { id: '1' };
     jest
       .mocked(ordersClientService.createOrder)
       .mockResolvedValue(expected as any);
 
-    const result = await controller.createOrder(dto);
+    const result = await controller.createOrder(dto, request);
 
-    expect(ordersClientService.createOrder).toHaveBeenCalledWith(dto);
+    expect(ordersClientService.createOrder).toHaveBeenCalledWith(
+      dto,
+      request.user,
+    );
+    expect(result).toEqual(expected);
+  });
+
+  it('should quote a cart for a guest', async () => {
+    const dto = {
+      shopId: '98f21967-fce6-4ceb-af61-304913f593a7',
+      items: [
+        { productId: 'a45805b4-d5d7-47d4-9f44-d73e786ef618', quantity: 1 },
+      ],
+    };
+    const request = {} as any;
+    const expected = {
+      items: [],
+      subtotalAmount: 45,
+      discountAmount: 0,
+      totalAmount: 45,
+      coupon: null,
+    };
+    jest.mocked(ordersClientService.quoteOrder).mockResolvedValue(expected);
+
+    const result = await controller.quoteOrder(dto, request);
+
+    expect(ordersClientService.quoteOrder).toHaveBeenCalledWith(dto, undefined);
     expect(result).toEqual(expected);
   });
 

@@ -20,6 +20,7 @@ export type ShopSettingsResponse = {
   usePhoneLogin: boolean;
   useAutomaticPayment: boolean;
   useOneClickPurchase: boolean;
+  useCoupons: boolean;
   colorScheme: ColorScheme;
   updatedAt: Date;
 };
