@@ -83,13 +83,14 @@ describe('AuthClientController', () => {
         dto,
         'agent',
         '127.0.0.1',
+        '93.183.214.27',
         response,
       );
 
       expect(authClientService.verifyOtp).toHaveBeenCalledWith(
         dto,
         'agent',
-        '127.0.0.1',
+        '93.183.214.27',
       );
       expect(response.cookie).toHaveBeenCalledWith(
         'client_refresh_token',
@@ -113,6 +114,7 @@ describe('AuthClientController', () => {
         request,
         'agent',
         '127.0.0.1',
+        '93.183.214.27',
         response,
       );
 
@@ -120,7 +122,7 @@ describe('AuthClientController', () => {
         'old-refresh',
         ['user'],
         'agent',
-        '127.0.0.1',
+        '93.183.214.27',
       );
       expect(response.cookie).toHaveBeenCalledWith(
         'client_refresh_token',
@@ -140,7 +142,7 @@ describe('AuthClientController', () => {
       const response = { cookie: jest.fn() } as unknown as Response;
 
       await expect(
-        controller.refresh(request, 'agent', '127.0.0.1', response),
+        controller.refresh(request, 'agent', '127.0.0.1', undefined, response),
       ).rejects.toThrow(UnauthorizedException);
       expect(refreshTokenService.refreshToken).toHaveBeenCalledWith(
         undefined,

@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, IsNull, MoreThan } from 'typeorm';
+import { Repository, IsNull, MoreThan, Not } from 'typeorm';
 import { UserSession } from '../../entities/user-session.entity';
 import { SessionRotation } from '../../models/auth.models';
 import { USER_SESSION_PUBLIC_FIELDS } from '../../constants/user-session.constants';
@@ -96,6 +96,16 @@ export class UserSessionRepository {
     );
 
     return result.affected === 1;
+  }
+
+  /** Ends every open session of the user but `keepId`; returns how many were ended. */
+  async revokeAllExcept(userId: string, keepId: string): Promise<number> {
+    const result = await this.repository.update(
+      { userId, id: Not(keepId), revokedAt: IsNull() },
+      { revokedAt: new Date() },
+    );
+
+    return result.affected ?? 0;
   }
 
   async revokeAllByUserId(userId: string): Promise<void> {

@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import { IsNull, MoreThan } from 'typeorm';
+import { IsNull, MoreThan, Not } from 'typeorm';
 import { UserSessionRepository } from './user-session.repository';
 import { UserSession } from '../../entities/user-session.entity';
 import { USER_SESSION_PUBLIC_FIELDS } from '../../constants/user-session.constants';
@@ -195,6 +195,29 @@ describe('UserSessionRepository', () => {
       await expect(repository.revoke('session-id', 'uuid')).resolves.toBe(
         false,
       );
+    });
+  });
+
+  describe('revokeAllExcept', () => {
+    it('should revoke every open session of the user but the kept one', async () => {
+      typeOrmRepository.update.mockResolvedValue({ affected: 3 });
+
+      await expect(
+        repository.revokeAllExcept('uuid', 'current-id'),
+      ).resolves.toBe(3);
+
+      expect(typeOrmRepository.update).toHaveBeenCalledWith(
+        { userId: 'uuid', id: Not('current-id'), revokedAt: IsNull() },
+        { revokedAt: expect.any(Date) },
+      );
+    });
+
+    it('should return 0 when the driver reports no affected rows', async () => {
+      typeOrmRepository.update.mockResolvedValue({});
+
+      await expect(
+        repository.revokeAllExcept('uuid', 'current-id'),
+      ).resolves.toBe(0);
     });
   });
 

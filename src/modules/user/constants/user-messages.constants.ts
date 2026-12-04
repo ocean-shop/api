@@ -10,6 +10,9 @@ export const USER_MESSAGES = {
   SHIPPING_NOT_FOUND: 'Спосіб доставки не знайдено',
   SESSION_NOT_FOUND: 'Активну сесію користувача не знайдено',
   SESSION_REVOKED: 'Сесію користувача завершено',
+  CANNOT_REVOKE_CURRENT_SESSION:
+    'Поточну сесію не можна завершити тут — скористайтеся кнопкою «Вийти»',
+  OTHER_SESSIONS_REVOKED: 'Усі інші сесії завершено',
   missingShops: (shopIds: string[]): string =>
     `Деякі магазини не існують: ${shopIds.join(', ')}`,
 } as const;

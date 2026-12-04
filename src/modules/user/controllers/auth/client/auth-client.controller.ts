@@ -23,7 +23,9 @@ import { LogoutService } from '../../../services/logout/logout.service';
 import { MessageResponse } from '../../../../../core/response/models/response.models';
 import { AUTH_MESSAGES } from '../../../constants/auth-messages.constants';
 import { ROLES } from '../../../constants/role.constants';
+import { resolveClientIp } from '../../../helpers/client-ip/client-ip.helpers';
 import {
+  CLIENT_IP_HEADER,
   CLIENT_REFRESH_TOKEN_COOKIE,
   OTP_REQUEST_THROTTLE_LIMIT,
   OTP_THROTTLE_WINDOW_MS,
@@ -84,12 +86,13 @@ export class AuthClientController {
     @Body() verifyClientOtpDto: VerifyClientOtpDto,
     @Headers('user-agent') userAgent: string,
     @Ip() ipAddress: string,
+    @Headers(CLIENT_IP_HEADER) clientIp: string | undefined,
     @Res({ passthrough: true }) response: Response,
   ): Promise<AuthResponse> {
     const session = await this.authClientService.verifyOtp(
       verifyClientOtpDto,
       userAgent,
-      ipAddress,
+      resolveClientIp(clientIp, ipAddress),
     );
 
     return sendAuthSession(response, session, CLIENT_REFRESH_TOKEN_COOKIE);
@@ -102,6 +105,7 @@ export class AuthClientController {
     @Req() request: Request,
     @Headers('user-agent') userAgent: string,
     @Ip() ipAddress: string,
+    @Headers(CLIENT_IP_HEADER) clientIp: string | undefined,
     @Res({ passthrough: true }) response: Response,
   ): Promise<AuthResponse> {
     const refreshToken = request.cookies[CLIENT_REFRESH_TOKEN_COOKIE] as string;
@@ -109,7 +113,7 @@ export class AuthClientController {
       refreshToken,
       [ROLES.USER],
       userAgent,
-      ipAddress,
+      resolveClientIp(clientIp, ipAddress),
     );
 
     return sendAuthSession(response, session, CLIENT_REFRESH_TOKEN_COOKIE);

@@ -40,6 +40,14 @@ export const ADMIN_REFRESH_TOKEN_COOKIE = 'admin_refresh_token';
 export const CLIENT_REFRESH_TOKEN_COOKIE = 'client_refresh_token';
 export const BEARER_PREFIX = 'Bearer ';
 
+/**
+ * The storefront calls the API from its server, so the visitor's IP arrives in
+ * this header. It only labels the visitor's own session, never throttling.
+ */
+export const CLIENT_IP_HEADER = 'x-client-ip';
+/** How Node reports an IPv4 peer on a dual-stack socket. */
+export const IPV4_MAPPED_IPV6_PREFIX = '::ffff:';
+
 export const PRODUCTION_ENV = 'production';
 export const REFRESH_TOKEN_COOKIE_SAME_SITE = 'strict';
 
