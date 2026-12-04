@@ -12,12 +12,14 @@ import {
   JwtPayload,
 } from '../../models/auth-request.models';
 import { UserRepository } from '../../repositories/user/user.repository';
+import { UserSessionRepository } from '../../repositories/user-session/user-session.repository';
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
   constructor(
     private readonly jwtService: JwtService,
     private readonly userRepository: UserRepository,
+    private readonly userSessionRepository: UserSessionRepository,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -41,7 +43,7 @@ export class JwtAuthGuard implements CanActivate {
       throw new UnauthorizedException(AUTH_MESSAGES.ACCESS_TOKEN_INVALID);
     }
 
-    if (payload.type !== TOKEN_TYPES.ACCESS) {
+    if (payload.type !== TOKEN_TYPES.ACCESS || !payload.sid) {
       throw new UnauthorizedException(AUTH_MESSAGES.ACCESS_TOKEN_INVALID);
     }
 
@@ -49,13 +51,17 @@ export class JwtAuthGuard implements CanActivate {
   }
 
   /**
-   * The token's claims are a snapshot; a block or role change made after it
-   * was issued must apply right away, so both are read from the database.
+   * The token's claims are a snapshot; a block, role change or revoked session
+   * (e.g. a forced logout from the admin panel) must apply right away, so they
+   * are read from the database.
    */
   private async withCurrentRole(payload: JwtPayload): Promise<JwtPayload> {
-    const state = await this.userRepository.findAuthState(payload.sub);
+    const [state, isSessionActive] = await Promise.all([
+      this.userRepository.findAuthState(payload.sub),
+      this.userSessionRepository.isActive(payload.sid ?? '', payload.sub),
+    ]);
 
-    if (!state?.isActive) {
+    if (!state?.isActive || !isSessionActive) {
       throw new UnauthorizedException(AUTH_MESSAGES.ACCESS_TOKEN_INVALID);
     }
 

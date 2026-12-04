@@ -65,7 +65,7 @@ import { resolveOtpThrottleTracker } from './helpers/otp-throttle/otp-throttle.h
 
 /**
  * Global because every feature module guards its routes with `JwtAuthGuard`,
- * which needs `UserRepository`, and catalog and user import each other.
+ * which needs `UserRepository` and `UserSessionRepository`, and catalog and user import each other.
  */
 @Global()
 @Module({

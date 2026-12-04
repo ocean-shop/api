@@ -209,7 +209,6 @@ describe('UsersRepository', () => {
     const expected = {
       id: '98f21967-fce6-4ceb-af61-304913f593a7',
       role: { name: 'user' },
-      sessions: [{ id: 'session-1' }],
       otps: [{ id: 'otp-1' }],
     };
     const expectedOrders = [
@@ -225,7 +224,6 @@ describe('UsersRepository', () => {
       where: { id: expected.id },
       relations: {
         role: true,
-        sessions: true,
         otps: true,
       },
     });

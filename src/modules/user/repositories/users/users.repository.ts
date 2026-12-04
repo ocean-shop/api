@@ -119,7 +119,6 @@ export class UsersRepository {
       where: { id },
       relations: {
         role: true,
-        sessions: true,
         otps: true,
       },
     });

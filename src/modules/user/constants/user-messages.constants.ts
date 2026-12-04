@@ -8,6 +8,8 @@ export const USER_MESSAGES = {
   CANNOT_DEMOTE_SELF: 'Ви не можете понизити власний суперакаунт',
   LAST_SUPER_USER: 'Неможливо змінити останнього суперкористувача',
   SHIPPING_NOT_FOUND: 'Спосіб доставки не знайдено',
+  SESSION_NOT_FOUND: 'Активну сесію користувача не знайдено',
+  SESSION_REVOKED: 'Сесію користувача завершено',
   missingShops: (shopIds: string[]): string =>
     `Деякі магазини не існують: ${shopIds.join(', ')}`,
 } as const;

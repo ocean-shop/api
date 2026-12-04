@@ -308,6 +308,7 @@ describe('AuthService', () => {
           role: 'admin',
           mobileNumber: '1234567890',
           type: 'access',
+          sid: 'session-id',
         },
         { expiresIn: '15m' },
       );

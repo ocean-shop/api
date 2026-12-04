@@ -3,6 +3,7 @@ import { getRepositoryToken } from '@nestjs/typeorm';
 import { IsNull, MoreThan } from 'typeorm';
 import { UserSessionRepository } from './user-session.repository';
 import { UserSession } from '../../entities/user-session.entity';
+import { USER_SESSION_PUBLIC_FIELDS } from '../../constants/user-session.constants';
 
 describe('UserSessionRepository', () => {
   let repository: UserSessionRepository;
@@ -13,6 +14,8 @@ describe('UserSessionRepository', () => {
       create: jest.fn(),
       save: jest.fn(),
       findOne: jest.fn(),
+      find: jest.fn(),
+      exists: jest.fn(),
       update: jest.fn(),
     };
 
@@ -135,13 +138,62 @@ describe('UserSessionRepository', () => {
     });
   });
 
+  describe('isActive', () => {
+    it('should check for a live, unrevoked session of the user', async () => {
+      typeOrmRepository.exists.mockResolvedValue(true);
+
+      await expect(repository.isActive('session-id', 'uuid')).resolves.toBe(
+        true,
+      );
+      expect(typeOrmRepository.exists).toHaveBeenCalledWith({
+        where: {
+          id: 'session-id',
+          userId: 'uuid',
+          revokedAt: IsNull(),
+          expiresAt: MoreThan(expect.any(Date)),
+        },
+      });
+    });
+  });
+
+  describe('findActiveByUserId', () => {
+    it('should list live sessions newest first without the token hash', async () => {
+      const sessions = [{ id: 'session-id' }] as UserSession[];
+      typeOrmRepository.find.mockResolvedValue(sessions);
+
+      const result = await repository.findActiveByUserId('uuid');
+
+      expect(typeOrmRepository.find).toHaveBeenCalledWith({
+        where: {
+          userId: 'uuid',
+          revokedAt: IsNull(),
+          expiresAt: MoreThan(expect.any(Date)),
+        },
+        select: USER_SESSION_PUBLIC_FIELDS,
+        order: { createdAt: 'DESC' },
+      });
+      expect(USER_SESSION_PUBLIC_FIELDS).not.toHaveProperty('refreshTokenHash');
+      expect(result).toBe(sessions);
+    });
+  });
+
   describe('revoke', () => {
     it('should revoke the given session of the user', async () => {
-      await repository.revoke('session-id', 'uuid');
+      typeOrmRepository.update.mockResolvedValue({ affected: 1 });
+
+      await expect(repository.revoke('session-id', 'uuid')).resolves.toBe(true);
 
       expect(typeOrmRepository.update).toHaveBeenCalledWith(
         { id: 'session-id', userId: 'uuid', revokedAt: IsNull() },
         { revokedAt: expect.any(Date) },
+      );
+    });
+
+    it('should return false when no open session matched', async () => {
+      typeOrmRepository.update.mockResolvedValue({ affected: 0 });
+
+      await expect(repository.revoke('session-id', 'uuid')).resolves.toBe(
+        false,
       );
     });
   });

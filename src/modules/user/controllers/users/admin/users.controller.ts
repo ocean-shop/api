@@ -1,5 +1,6 @@
 import {
   Controller,
+  Delete,
   Get,
   Param,
   ParseUUIDPipe,
@@ -43,5 +44,17 @@ export class UsersController {
   @ApiParam({ name: 'id', type: String, format: 'uuid' })
   async getUserDetails(@Param('id', ParseUUIDPipe) id: string) {
     return this.usersService.getUserDetails(id);
+  }
+
+  @Delete(':id/sessions/:sessionId')
+  @Roles(...ADMIN_ROLES)
+  @ApiOperation({ summary: 'Force logout: revoke a session of the user' })
+  @ApiParam({ name: 'id', type: String, format: 'uuid' })
+  @ApiParam({ name: 'sessionId', type: String, format: 'uuid' })
+  async revokeUserSession(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('sessionId', ParseUUIDPipe) sessionId: string,
+  ) {
+    return this.usersService.revokeUserSession(id, sessionId);
   }
 }
