@@ -1,20 +1,17 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, Repository } from 'typeorm';
+import { EntityManager, In, Repository } from 'typeorm';
 import { Product } from '../../../../catalog/entities/product.entity';
 import { OrderProduct } from '../../../entities/order-product.entity';
 import { Order } from '../../../entities/order.entity';
-import { OrderQueryRepository } from '../common/order-query.repository';
-import { ORDER_MESSAGES } from '../../../constants/order-messages.constants';
 import { OrderItemPayload } from '../../../models/order.models';
+import { OrderQueryRepository } from '../common/order-query.repository';
 
 @Injectable()
 export class OrderClientRepository extends OrderQueryRepository {
   constructor(
     @InjectRepository(Order)
     repository: Repository<Order>,
-    @InjectRepository(OrderProduct)
-    private readonly itemRepository: Repository<OrderProduct>,
     @InjectRepository(Product)
     private readonly productRepository: Repository<Product>,
   ) {
@@ -25,49 +22,67 @@ export class OrderClientRepository extends OrderQueryRepository {
     return this.repository.create(payload);
   }
 
-  // Assigns the next sequential order number within the shop. The advisory
-  // lock serialises concurrent order creation per shop so numbers never clash.
-  async saveWithNextOrderNumber(order: Order): Promise<Order> {
+  /**
+   * Saves the order with its items in one transaction: assigns the next
+   * order number, takes a coupon use when `order.couponId` is set, and rolls
+   * everything back if any step fails.
+   */
+  async createWithItems(
+    order: Order,
+    items: OrderItemPayload[],
+  ): Promise<Order> {
     return this.repository.manager.transaction(async (manager) => {
+      // Serialises order creation per shop so numbers never clash.
       await manager.query('SELECT pg_advisory_xact_lock(hashtext($1))', [
         order.shopId,
       ]);
 
-      const result = await manager
-        .createQueryBuilder(Order, 'order')
-        .select(
-          `COALESCE(MAX(CASE WHEN "order"."order_number" ~ '^[0-9]+$' THEN "order"."order_number"::bigint END), 0)`,
-          'lastOrderNumber',
-        )
-        .where('order.shopId = :shopId', { shopId: order.shopId })
-        .getRawOne<{ lastOrderNumber: string }>();
+      order.orderNumber = await this.findNextOrderNumber(manager, order.shopId);
 
-      order.orderNumber = String(Number(result?.lastOrderNumber ?? 0) + 1);
+      if (order.couponId) {
+        await this.claimCoupon(manager, order.couponId);
+      }
 
-      return manager.save(Order, order);
+      const saved = await manager.save(Order, order);
+      const entities = items.map((item) =>
+        manager.create(OrderProduct, { ...item, orderId: saved.id }),
+      );
+      await manager.save(OrderProduct, entities);
+
+      return saved;
     });
   }
 
-  async replaceItems(
-    orderId: string,
-    items: OrderItemPayload[],
-  ): Promise<OrderProduct[]> {
-    await this.itemRepository.delete({ orderId });
+  /** The shop's products for the ids, with what pricing needs. */
+  async findProductsForPricing(
+    shopId: string,
+    productIds: string[],
+  ): Promise<Product[]> {
+    const uniqueProductIds = [...new Set(productIds)];
 
-    if (items.length === 0) {
+    if (uniqueProductIds.length === 0) {
       return [];
     }
 
-    const entities = items.map((item) =>
-      this.itemRepository.create({
-        orderId,
-        productId: item.productId,
-        unitPrice: String(item.unitPrice),
-        quantity: item.quantity,
-      }),
-    );
-
-    return this.itemRepository.save(entities);
+    return this.productRepository.find({
+      where: { shopId, id: In(uniqueProductIds) },
+      relations: { variations: true },
+      select: {
+        id: true,
+        name: true,
+        type: true,
+        status: true,
+        available: true,
+        price: true,
+        oldPrice: true,
+        variations: {
+          id: true,
+          price: true,
+          oldPrice: true,
+          available: true,
+        },
+      },
+    });
   }
 
   async findProductImageUrls(
@@ -98,37 +113,19 @@ export class OrderClientRepository extends OrderQueryRepository {
     return imageUrls;
   }
 
-  async validateProductsForShop(
+  private async findNextOrderNumber(
+    manager: EntityManager,
     shopId: string,
-    productIds: string[],
-  ): Promise<void> {
-    const uniqueProductIds = Array.from(new Set(productIds));
+  ): Promise<string> {
+    const result = await manager
+      .createQueryBuilder(Order, 'order')
+      .select(
+        `COALESCE(MAX(CASE WHEN "order"."order_number" ~ '^[0-9]+$' THEN "order"."order_number"::bigint END), 0)`,
+        'lastOrderNumber',
+      )
+      .where('order.shopId = :shopId', { shopId })
+      .getRawOne<{ lastOrderNumber: string }>();
 
-    if (uniqueProductIds.length === 0) {
-      return;
-    }
-
-    const existingProducts = await this.productRepository.find({
-      where: {
-        shopId,
-        id: In(uniqueProductIds),
-      },
-      select: {
-        id: true,
-      },
-    });
-
-    const existingProductIds = new Set(
-      existingProducts.map((product) => product.id),
-    );
-    const missingProductIds = uniqueProductIds.filter(
-      (productId) => !existingProductIds.has(productId),
-    );
-
-    if (missingProductIds.length > 0) {
-      throw new BadRequestException(
-        ORDER_MESSAGES.unknownProducts(missingProductIds),
-      );
-    }
+    return String(Number(result?.lastOrderNumber ?? 0) + 1);
   }
 }

@@ -33,6 +33,7 @@ export class OrderRepository extends OrderQueryRepository {
       relations: {
         items: {
           product: true,
+          variation: true,
         },
         user: true,
       },
@@ -46,5 +47,23 @@ export class OrderRepository extends OrderQueryRepository {
 
   async remove(order: Order): Promise<Order> {
     return this.repository.remove(order);
+  }
+
+  /** Deletes the order and releases its coupon use in one transaction. */
+  async removeWithCouponUsage(
+    order: Order,
+    couponUsageDelta: number,
+  ): Promise<Order> {
+    if (!order.couponId || couponUsageDelta === 0) {
+      return this.remove(order);
+    }
+
+    const couponId = order.couponId;
+
+    return this.repository.manager.transaction(async (manager) => {
+      const removed = await manager.remove(Order, order);
+      await this.adjustCouponUsage(manager, couponId, couponUsageDelta);
+      return removed;
+    });
   }
 }

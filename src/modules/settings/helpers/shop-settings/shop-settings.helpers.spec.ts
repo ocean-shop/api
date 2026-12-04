@@ -67,6 +67,7 @@ describe('shop-settings helpers', () => {
         usePhoneLogin: false,
         useAutomaticPayment: true,
         useOneClickPurchase: false,
+        useCoupons: true,
         colorScheme: { accent: '#123456' },
         createdAt: updatedAt,
         updatedAt,
@@ -78,6 +79,7 @@ describe('shop-settings helpers', () => {
         usePhoneLogin: false,
         useAutomaticPayment: true,
         useOneClickPurchase: false,
+        useCoupons: true,
         colorScheme: { ...DEFAULT_COLOR_SCHEME, accent: '#123456' },
         updatedAt,
       });

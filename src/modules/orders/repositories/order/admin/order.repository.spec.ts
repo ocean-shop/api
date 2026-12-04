@@ -47,6 +47,7 @@ describe('OrderRepository', () => {
       relations: {
         items: {
           product: true,
+          variation: true,
         },
         user: true,
       },
@@ -73,6 +74,7 @@ describe('OrderRepository', () => {
       relations: {
         items: {
           product: true,
+          variation: true,
         },
         user: true,
       },
@@ -91,5 +93,51 @@ describe('OrderRepository', () => {
 
     expect(typeOrmRepository.remove).toHaveBeenCalledWith(order);
     expect(result).toEqual(order);
+  });
+
+  describe('removeWithCouponUsage', () => {
+    let manager: any;
+    let queryBuilder: any;
+
+    beforeEach(() => {
+      queryBuilder = {
+        update: jest.fn().mockReturnThis(),
+        set: jest.fn().mockReturnThis(),
+        where: jest.fn().mockReturnThis(),
+        setParameter: jest.fn().mockReturnThis(),
+        execute: jest.fn().mockResolvedValue({ affected: 1 }),
+      };
+      manager = {
+        remove: jest.fn().mockImplementation((_entity, order) => order),
+        createQueryBuilder: jest.fn().mockReturnValue(queryBuilder),
+      };
+      typeOrmRepository.manager = {
+        transaction: jest.fn((callback) => callback(manager)),
+      };
+    });
+
+    it('should remove the order and release the coupon use together', async () => {
+      const order = { id: 'order-id', couponId: 'coupon-id' } as Order;
+
+      const result = await repository.removeWithCouponUsage(order, -1);
+
+      expect(manager.remove).toHaveBeenCalledWith(Order, order);
+      expect(queryBuilder.where).toHaveBeenCalledWith('id = :couponId', {
+        couponId: 'coupon-id',
+      });
+      expect(queryBuilder.setParameter).toHaveBeenCalledWith('delta', -1);
+      expect(result).toEqual(order);
+    });
+
+    it('should just remove when there is nothing to release', async () => {
+      const order = { id: 'order-id', couponId: null } as Order;
+      typeOrmRepository.remove.mockResolvedValue(order);
+
+      const result = await repository.removeWithCouponUsage(order, 0);
+
+      expect(typeOrmRepository.remove).toHaveBeenCalledWith(order);
+      expect(typeOrmRepository.manager.transaction).not.toHaveBeenCalled();
+      expect(result).toEqual(order);
+    });
   });
 });

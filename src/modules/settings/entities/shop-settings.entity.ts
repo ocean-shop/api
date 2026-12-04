@@ -31,6 +31,9 @@ export class ShopSettings {
   @Column({ type: 'boolean', name: 'use_one_click_purchase', default: false })
   useOneClickPurchase: boolean;
 
+  @Column({ type: 'boolean', name: 'use_coupons', default: false })
+  useCoupons: boolean;
+
   @Column({
     type: 'jsonb',
     name: 'color_scheme',

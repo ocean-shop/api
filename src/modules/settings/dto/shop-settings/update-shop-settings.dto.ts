@@ -29,6 +29,11 @@ export class UpdateShopSettingsDto {
   @IsBoolean()
   readonly useOneClickPurchase?: boolean;
 
+  @ApiPropertyOptional({ description: 'Show the promo code field at checkout' })
+  @IsOptional()
+  @IsBoolean()
+  readonly useCoupons?: boolean;
+
   @ApiPropertyOptional({
     type: UpdateColorSchemeDto,
     description:

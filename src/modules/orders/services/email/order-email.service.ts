@@ -108,12 +108,17 @@ export class OrderEmailService {
 
     const items: OrderEmailItem[] = orderItems.map((item) => {
       const total = toKopecks(item.unitPrice) * item.quantity;
-      const oldTotal = item.product?.oldPrice
-        ? toKopecks(item.product.oldPrice) * item.quantity
-        : 0;
+      // A variation line is priced (and discounted) by its variation.
+      const oldPrice = item.variationId
+        ? item.variation?.oldPrice
+        : item.product?.oldPrice;
+      const oldTotal = oldPrice ? toKopecks(oldPrice) * item.quantity : 0;
+      const name = [item.product?.name, item.variation?.name]
+        .filter(Boolean)
+        .join(' — ');
 
       return {
-        name: item.product?.name ?? '',
+        name,
         imageUrl: imageUrls.get(item.productId) ?? null,
         quantity: item.quantity,
         total: formatMoney(total),

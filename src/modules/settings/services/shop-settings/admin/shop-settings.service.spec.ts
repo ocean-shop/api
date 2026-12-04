@@ -17,6 +17,7 @@ const buildSettings = (overrides: Partial<ShopSettings> = {}): ShopSettings =>
     usePhoneLogin: false,
     useAutomaticPayment: false,
     useOneClickPurchase: false,
+    useCoupons: false,
     colorScheme: {},
     createdAt: new Date('2026-11-18T10:00:00.000Z'),
     updatedAt: new Date('2026-11-18T10:00:00.000Z'),
@@ -134,6 +135,7 @@ describe('ShopSettingsService', () => {
         usePhoneLogin: true,
         useAutomaticPayment: true,
         useOneClickPurchase: true,
+        useCoupons: true,
         colorScheme: { accent: null, foreground: '#ABCDEF' },
       });
 
@@ -143,6 +145,7 @@ describe('ShopSettingsService', () => {
           usePhoneLogin: true,
           useAutomaticPayment: true,
           useOneClickPurchase: true,
+          useCoupons: true,
           colorScheme: { muted: '#222222', foreground: '#abcdef' },
         }),
       );

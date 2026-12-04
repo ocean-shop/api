@@ -48,6 +48,10 @@ export class ShopSettingsService {
       settings.useOneClickPurchase = dto.useOneClickPurchase;
     }
 
+    if (dto.useCoupons !== undefined) {
+      settings.useCoupons = dto.useCoupons;
+    }
+
     if (dto.colorScheme) {
       settings.colorScheme = mergeColorScheme(
         settings.colorScheme ?? {},
