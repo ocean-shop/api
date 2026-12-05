@@ -225,7 +225,9 @@ describe('UsersRepository', () => {
       relations: {
         role: true,
         otps: true,
+        oauthAccounts: true,
       },
+      order: { oauthAccounts: { createdAt: 'ASC' } },
     });
     expect(orderTypeOrmRepository.find).toHaveBeenCalledWith({
       where: { userId: expected.id },

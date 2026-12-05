@@ -120,7 +120,9 @@ export class UsersRepository {
       relations: {
         role: true,
         otps: true,
+        oauthAccounts: true,
       },
+      order: { oauthAccounts: { createdAt: 'ASC' } },
     });
 
     if (!user) {
