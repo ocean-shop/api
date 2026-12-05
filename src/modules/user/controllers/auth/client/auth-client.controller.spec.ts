@@ -4,6 +4,7 @@ import { AuthClientController } from './auth-client.controller';
 import { AuthClientService } from '../../../services/auth-client/auth-client.service';
 import { RefreshTokenService } from '../../../services/refresh-token/refresh-token.service';
 import { LogoutService } from '../../../services/logout/logout.service';
+import { SocialAuthService } from '../../../services/social-auth/social-auth.service';
 import { RequestClientOtpDto } from '../../../dto/request-client-otp.dto';
 import { VerifyClientOtpDto } from '../../../dto/verify-client-otp.dto';
 import type { Request, Response } from 'express';
@@ -14,6 +15,10 @@ describe('AuthClientController', () => {
   let authClientService: AuthClientService;
   let refreshTokenService: { refreshToken: jest.Mock };
   let logoutService: { logout: jest.Mock };
+  let socialAuthService: {
+    signInWithGoogle: jest.Mock;
+    signInWithApple: jest.Mock;
+  };
 
   const session = {
     accessToken: 'access',
@@ -33,6 +38,10 @@ describe('AuthClientController', () => {
     };
     refreshTokenService = { refreshToken: jest.fn() };
     logoutService = { logout: jest.fn() };
+    socialAuthService = {
+      signInWithGoogle: jest.fn(),
+      signInWithApple: jest.fn(),
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       controllers: [AuthClientController],
@@ -40,6 +49,7 @@ describe('AuthClientController', () => {
         { provide: AuthClientService, useValue: authClientServiceMock },
         { provide: RefreshTokenService, useValue: refreshTokenService },
         { provide: LogoutService, useValue: logoutService },
+        { provide: SocialAuthService, useValue: socialAuthService },
       ],
     })
       .overrideGuard(ThrottlerGuard)
@@ -99,6 +109,65 @@ describe('AuthClientController', () => {
       );
       expect(result).toEqual({ accessToken: 'access', user: session.user });
       expect(result).not.toHaveProperty('refreshToken');
+    });
+  });
+
+  describe('signInWithGoogle', () => {
+    it('should sign in with Google and set the client refresh cookie', async () => {
+      const dto = { idToken: 'token', nonce: 'nonce', shopId: 'shop-1' };
+      socialAuthService.signInWithGoogle.mockResolvedValue(session);
+      const response = { cookie: jest.fn() } as unknown as Response;
+
+      const result = await controller.signInWithGoogle(
+        dto,
+        'agent',
+        '127.0.0.1',
+        '93.183.214.27',
+        response,
+      );
+
+      expect(socialAuthService.signInWithGoogle).toHaveBeenCalledWith(dto, {
+        userAgent: 'agent',
+        ipAddress: '93.183.214.27',
+      });
+      expect(response.cookie).toHaveBeenCalledWith(
+        'client_refresh_token',
+        'refresh',
+        expect.objectContaining({ httpOnly: true }),
+      );
+      expect(result).toEqual({ accessToken: 'access', user: session.user });
+    });
+  });
+
+  describe('signInWithApple', () => {
+    it('should sign in with Apple and set the client refresh cookie', async () => {
+      const dto = {
+        idToken: 'token',
+        nonce: 'nonce',
+        shopId: 'shop-1',
+        fullName: 'Taras',
+      };
+      socialAuthService.signInWithApple.mockResolvedValue(session);
+      const response = { cookie: jest.fn() } as unknown as Response;
+
+      const result = await controller.signInWithApple(
+        dto,
+        'agent',
+        '127.0.0.1',
+        undefined,
+        response,
+      );
+
+      expect(socialAuthService.signInWithApple).toHaveBeenCalledWith(dto, {
+        userAgent: 'agent',
+        ipAddress: '127.0.0.1',
+      });
+      expect(response.cookie).toHaveBeenCalledWith(
+        'client_refresh_token',
+        'refresh',
+        expect.objectContaining({ httpOnly: true }),
+      );
+      expect(result).toEqual({ accessToken: 'access', user: session.user });
     });
   });
 

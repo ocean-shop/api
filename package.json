@@ -48,6 +48,7 @@
     "cookie-parser": "^1.4.7",
     "dotenv": "^17.4.2",
     "geoip-lite": "^2.0.3",
+    "google-auth-library": "^11.3.4",
     "handlebars": "^4.7.9",
     "ioredis": "^5.10.1",
     "pg": "^8.21.0",

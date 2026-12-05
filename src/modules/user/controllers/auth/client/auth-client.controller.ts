@@ -12,8 +12,10 @@ import {
   ApiBody,
   ApiCookieAuth,
   ApiOperation,
+  ApiServiceUnavailableResponse,
   ApiTags,
   ApiTooManyRequestsResponse,
+  ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import type { Response, Request } from 'express';
@@ -39,6 +41,9 @@ import {
 import { AuthResponse } from '../../../models/auth.models';
 import { RequestClientOtpDto } from '../../../dto/request-client-otp.dto';
 import { VerifyClientOtpDto } from '../../../dto/verify-client-otp.dto';
+import { SocialLoginDto } from '../../../dto/social-login.dto';
+import { AppleLoginDto } from '../../../dto/apple-login.dto';
+import { SocialAuthService } from '../../../services/social-auth/social-auth.service';
 
 @Controller('user/auth/client')
 @ApiTags('User Auth Client')
@@ -47,6 +52,7 @@ export class AuthClientController {
     private readonly authClientService: AuthClientService,
     private readonly refreshTokenService: RefreshTokenService,
     private readonly logoutService: LogoutService,
+    private readonly socialAuthService: SocialAuthService,
   ) {}
 
   @Post('request-otp')
@@ -93,6 +99,56 @@ export class AuthClientController {
       verifyClientOtpDto,
       userAgent,
       resolveClientIp(clientIp, ipAddress),
+    );
+
+    return sendAuthSession(response, session, CLIENT_REFRESH_TOKEN_COOKIE);
+  }
+
+  @Post('google')
+  @ApiOperation({
+    summary:
+      'Sign in or sign up with a Google ID token; the refresh token is set as an httpOnly cookie',
+  })
+  @ApiBody({ type: SocialLoginDto })
+  @ApiUnauthorizedResponse({ description: AUTH_MESSAGES.SOCIAL_TOKEN_INVALID })
+  @ApiServiceUnavailableResponse({
+    description: AUTH_MESSAGES.SOCIAL_PROVIDER_NOT_CONFIGURED,
+  })
+  async signInWithGoogle(
+    @Body() socialLoginDto: SocialLoginDto,
+    @Headers('user-agent') userAgent: string,
+    @Ip() ipAddress: string,
+    @Headers(CLIENT_IP_HEADER) clientIp: string | undefined,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<AuthResponse> {
+    const session = await this.socialAuthService.signInWithGoogle(
+      socialLoginDto,
+      { userAgent, ipAddress: resolveClientIp(clientIp, ipAddress) },
+    );
+
+    return sendAuthSession(response, session, CLIENT_REFRESH_TOKEN_COOKIE);
+  }
+
+  @Post('apple')
+  @ApiOperation({
+    summary:
+      'Sign in or sign up with an Apple ID token; the refresh token is set as an httpOnly cookie',
+  })
+  @ApiBody({ type: AppleLoginDto })
+  @ApiUnauthorizedResponse({ description: AUTH_MESSAGES.SOCIAL_TOKEN_INVALID })
+  @ApiServiceUnavailableResponse({
+    description: AUTH_MESSAGES.SOCIAL_PROVIDER_NOT_CONFIGURED,
+  })
+  async signInWithApple(
+    @Body() appleLoginDto: AppleLoginDto,
+    @Headers('user-agent') userAgent: string,
+    @Ip() ipAddress: string,
+    @Headers(CLIENT_IP_HEADER) clientIp: string | undefined,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<AuthResponse> {
+    const session = await this.socialAuthService.signInWithApple(
+      appleLoginDto,
+      { userAgent, ipAddress: resolveClientIp(clientIp, ipAddress) },
     );
 
     return sendAuthSession(response, session, CLIENT_REFRESH_TOKEN_COOKIE);

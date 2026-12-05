@@ -36,6 +36,12 @@ import { UsersRepository } from './repositories/users/users.repository';
 import { AuthClientRepository } from './repositories/auth-client/auth-client.repository';
 import { AuthService } from './services/auth/auth.service';
 import { AuthClientService } from './services/auth-client/auth-client.service';
+import { OauthAccountRepository } from './repositories/oauth-account/oauth-account.repository';
+import { ClientShopService } from './services/client-shop/client-shop.service';
+import { GoogleTokenVerifierService } from './services/google-token-verifier/google-token-verifier.service';
+import { AppleTokenVerifierService } from './services/apple-token-verifier/apple-token-verifier.service';
+import { AppleKeysService } from './services/apple-keys/apple-keys.service';
+import { SocialAuthService } from './services/social-auth/social-auth.service';
 import { RequestOtpService } from './services/request-otp/request-otp.service';
 import { VerifyOtpService } from './services/verify-otp/verify-otp.service';
 import { RefreshTokenService } from './services/refresh-token/refresh-token.service';
@@ -133,6 +139,12 @@ import { resolveOtpThrottleTracker } from './helpers/otp-throttle/otp-throttle.h
     AuthClientRepository,
     AuthService,
     AuthClientService,
+    OauthAccountRepository,
+    ClientShopService,
+    GoogleTokenVerifierService,
+    AppleKeysService,
+    AppleTokenVerifierService,
+    SocialAuthService,
     RequestOtpService,
     VerifyOtpService,
     RefreshTokenService,
