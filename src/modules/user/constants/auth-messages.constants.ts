@@ -23,8 +23,8 @@ export const AUTH_MESSAGES = {
     'Сервіс входу тимчасово недоступний. Спробуйте пізніше.',
   SOCIAL_EMAIL_REQUIRED:
     'Провайдер не передав email. Увійдіть через email або телефон.',
-  SOCIAL_EMAIL_UNVERIFIED:
-    'Email цього акаунта не підтверджено. Увійдіть через email або телефон.',
+  SOCIAL_ACCOUNT_EXISTS:
+    'Акаунт з цим email уже існує. Увійдіть через email або телефон.',
   roleRequired: (roles: readonly string[]): string =>
     `Для цієї дії потрібна одна з ролей: ${roles.join(', ')}`,
   roleNotConfigured: (role: string): string => `Роль ${role} не налаштована`,

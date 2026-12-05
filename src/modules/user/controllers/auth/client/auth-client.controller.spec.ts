@@ -17,7 +17,7 @@ describe('AuthClientController', () => {
   let logoutService: { logout: jest.Mock };
   let socialAuthService: {
     signInWithGoogle: jest.Mock;
-    signInWithApple: jest.Mock;
+    signInWithFacebook: jest.Mock;
   };
 
   const session = {
@@ -40,7 +40,7 @@ describe('AuthClientController', () => {
     logoutService = { logout: jest.fn() };
     socialAuthService = {
       signInWithGoogle: jest.fn(),
-      signInWithApple: jest.fn(),
+      signInWithFacebook: jest.fn(),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -139,18 +139,13 @@ describe('AuthClientController', () => {
     });
   });
 
-  describe('signInWithApple', () => {
-    it('should sign in with Apple and set the client refresh cookie', async () => {
-      const dto = {
-        idToken: 'token',
-        nonce: 'nonce',
-        shopId: 'shop-1',
-        fullName: 'Taras',
-      };
-      socialAuthService.signInWithApple.mockResolvedValue(session);
+  describe('signInWithFacebook', () => {
+    it('should sign in with Facebook and set the client refresh cookie', async () => {
+      const dto = { accessToken: 'fb-token', shopId: 'shop-1' };
+      socialAuthService.signInWithFacebook.mockResolvedValue(session);
       const response = { cookie: jest.fn() } as unknown as Response;
 
-      const result = await controller.signInWithApple(
+      const result = await controller.signInWithFacebook(
         dto,
         'agent',
         '127.0.0.1',
@@ -158,7 +153,7 @@ describe('AuthClientController', () => {
         response,
       );
 
-      expect(socialAuthService.signInWithApple).toHaveBeenCalledWith(dto, {
+      expect(socialAuthService.signInWithFacebook).toHaveBeenCalledWith(dto, {
         userAgent: 'agent',
         ipAddress: '127.0.0.1',
       });

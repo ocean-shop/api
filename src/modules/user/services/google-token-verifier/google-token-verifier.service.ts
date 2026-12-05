@@ -11,6 +11,7 @@ import {
   OAUTH_PROVIDERS,
 } from '../../constants/oauth.constants';
 import {
+  normalizeEmail,
   normalizeFullName,
   parseClientIds,
 } from '../../helpers/oauth/oauth.helpers';
@@ -35,7 +36,7 @@ export class GoogleTokenVerifierService {
     return {
       provider: OAUTH_PROVIDERS.GOOGLE,
       providerUserId: payload.sub,
-      email: payload.email?.toLowerCase() ?? null,
+      email: normalizeEmail(payload.email),
       isEmailVerified: payload.email_verified === true,
       fullName: normalizeFullName(payload.name),
     };

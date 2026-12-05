@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   NotFoundException,
   UnauthorizedException,
@@ -11,7 +12,7 @@ import { AuthClientRepository } from '../../repositories/auth-client/auth-client
 import { ClientShopService } from '../client-shop/client-shop.service';
 import { UserSessionService } from '../user-session/user-session.service';
 import { GoogleTokenVerifierService } from '../google-token-verifier/google-token-verifier.service';
-import { AppleTokenVerifierService } from '../apple-token-verifier/apple-token-verifier.service';
+import { FacebookTokenVerifierService } from '../facebook-token-verifier/facebook-token-verifier.service';
 import { OauthProfile } from '../../models/oauth.models';
 
 describe('SocialAuthService', () => {
@@ -21,7 +22,7 @@ describe('SocialAuthService', () => {
   let clientShopService: any;
   let userSessionService: any;
   let googleTokenVerifier: any;
-  let appleTokenVerifier: any;
+  let facebookTokenVerifier: any;
 
   const client = { userAgent: 'agent', ipAddress: '1.1.1.1' };
   const googleDto = { idToken: 'token', nonce: 'nonce', shopId: 'shop-1' };
@@ -82,12 +83,12 @@ describe('SocialAuthService', () => {
     googleTokenVerifier = {
       verify: jest.fn().mockResolvedValue(buildProfile()),
     };
-    appleTokenVerifier = {
+    facebookTokenVerifier = {
       verify: jest.fn().mockResolvedValue(
         buildProfile({
-          provider: 'apple',
-          providerUserId: 'apple-sub',
-          fullName: null,
+          provider: 'facebook',
+          providerUserId: 'fb-user',
+          isEmailVerified: false,
         }),
       ),
     };
@@ -100,7 +101,10 @@ describe('SocialAuthService', () => {
         { provide: ClientShopService, useValue: clientShopService },
         { provide: UserSessionService, useValue: userSessionService },
         { provide: GoogleTokenVerifierService, useValue: googleTokenVerifier },
-        { provide: AppleTokenVerifierService, useValue: appleTokenVerifier },
+        {
+          provide: FacebookTokenVerifierService,
+          useValue: facebookTokenVerifier,
+        },
       ],
     }).compile();
 
@@ -170,7 +174,7 @@ describe('SocialAuthService', () => {
       oauthAccountRepository.findUserByEmail.mockResolvedValue(buildUser());
 
       await expect(service.signInWithGoogle(googleDto, client)).rejects.toThrow(
-        BadRequestException,
+        ConflictException,
       );
       expect(oauthAccountRepository.linkAccount).not.toHaveBeenCalled();
       expect(userSessionService.startSession).not.toHaveBeenCalled();
@@ -264,35 +268,69 @@ describe('SocialAuthService', () => {
     });
   });
 
-  describe('signInWithApple', () => {
-    it('should register a new user with the name sent by the frontend', async () => {
-      await service.signInWithApple(
-        { ...googleDto, fullName: '  Taras  ' },
-        client,
-      );
+  describe('signInWithFacebook', () => {
+    const facebookDto = { accessToken: 'fb-token', shopId: 'shop-1' };
 
-      expect(appleTokenVerifier.verify).toHaveBeenCalledWith('token', 'nonce');
+    it('should sign in a user already linked to the Facebook identity', async () => {
+      const user = buildUser();
+      oauthAccountRepository.findUserByProvider.mockResolvedValue(user);
+
+      const result = await service.signInWithFacebook(facebookDto, client);
+
+      expect(result).toBe(session);
+      expect(facebookTokenVerifier.verify).toHaveBeenCalledWith('fb-token');
       expect(oauthAccountRepository.findUserByProvider).toHaveBeenCalledWith(
         expect.objectContaining({
-          provider: 'apple',
-          providerUserId: 'apple-sub',
+          provider: 'facebook',
+          providerUserId: 'fb-user',
         }),
       );
+      expect(userSessionService.startSession).toHaveBeenCalledWith(
+        user,
+        client,
+      );
+    });
+
+    it('should register a new user with an unverified email', async () => {
+      await service.signInWithFacebook(facebookDto, client);
+
       expect(oauthAccountRepository.createUserWithAccount).toHaveBeenCalledWith(
-        expect.objectContaining({ email: 'client@example.com' }),
-        expect.objectContaining({ provider: 'apple' }),
+        expect.objectContaining({
+          email: 'client@example.com',
+          isEmailVerified: false,
+        }),
+        expect.objectContaining({ provider: 'facebook' }),
         'Taras',
       );
     });
 
-    it('should register without a name when none was sent', async () => {
-      await service.signInWithApple(googleDto, client);
+    it('should never link an existing account by the Facebook email', async () => {
+      oauthAccountRepository.findUserByEmail.mockResolvedValue(buildUser());
 
-      expect(oauthAccountRepository.createUserWithAccount).toHaveBeenCalledWith(
-        expect.anything(),
-        expect.anything(),
-        null,
+      await expect(
+        service.signInWithFacebook(facebookDto, client),
+      ).rejects.toThrow(ConflictException);
+      expect(oauthAccountRepository.linkAccount).not.toHaveBeenCalled();
+      expect(
+        oauthAccountRepository.createUserWithAccount,
+      ).not.toHaveBeenCalled();
+      expect(userSessionService.startSession).not.toHaveBeenCalled();
+    });
+
+    it('should refuse a Facebook account without email', async () => {
+      facebookTokenVerifier.verify.mockResolvedValue(
+        buildProfile({
+          provider: 'facebook',
+          providerUserId: 'fb-user',
+          email: null,
+          isEmailVerified: false,
+        }),
       );
+
+      await expect(
+        service.signInWithFacebook(facebookDto, client),
+      ).rejects.toThrow(BadRequestException);
+      expect(oauthAccountRepository.findUserByEmail).not.toHaveBeenCalled();
     });
   });
 });

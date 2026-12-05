@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+} from '@nestjs/common';
 import { AUTH_MESSAGES } from '../../constants/auth-messages.constants';
 import { ROLES } from '../../constants/role.constants';
 import { User } from '../../entities/user.entity';
@@ -10,10 +14,9 @@ import { OauthAccountRepository } from '../../repositories/oauth-account/oauth-a
 import { ClientShopService } from '../client-shop/client-shop.service';
 import { UserSessionService } from '../user-session/user-session.service';
 import { GoogleTokenVerifierService } from '../google-token-verifier/google-token-verifier.service';
-import { AppleTokenVerifierService } from '../apple-token-verifier/apple-token-verifier.service';
+import { FacebookTokenVerifierService } from '../facebook-token-verifier/facebook-token-verifier.service';
 import { SocialLoginDto } from '../../dto/social-login.dto';
-import { AppleLoginDto } from '../../dto/apple-login.dto';
-import { normalizeFullName } from '../../helpers/oauth/oauth.helpers';
+import { FacebookLoginDto } from '../../dto/facebook-login.dto';
 
 @Injectable()
 export class SocialAuthService {
@@ -23,7 +26,7 @@ export class SocialAuthService {
     private readonly clientShopService: ClientShopService,
     private readonly userSessionService: UserSessionService,
     private readonly googleTokenVerifier: GoogleTokenVerifierService,
-    private readonly appleTokenVerifier: AppleTokenVerifierService,
+    private readonly facebookTokenVerifier: FacebookTokenVerifierService,
   ) {}
 
   async signInWithGoogle(
@@ -37,23 +40,18 @@ export class SocialAuthService {
     return this.signIn(profile, dto.shopId, client);
   }
 
-  /** Apple gives the name to the frontend only once, so it comes in the body. */
-  async signInWithApple(
-    dto: AppleLoginDto,
+  async signInWithFacebook(
+    dto: FacebookLoginDto,
     client: SessionClient,
   ): Promise<AuthSession> {
-    const profile = await this.appleTokenVerifier.verify(
-      dto.idToken,
-      dto.nonce,
-    );
-    const fullName = profile.fullName ?? normalizeFullName(dto.fullName);
-
-    return this.signIn({ ...profile, fullName }, dto.shopId, client);
+    const profile = await this.facebookTokenVerifier.verify(dto.accessToken);
+    return this.signIn(profile, dto.shopId, client);
   }
 
   /**
    * Signs a client in with an already verified provider identity: finds the
-   * linked user, links an existing user by verified email, or registers a new one.
+   * linked user, links an existing user by a provider-verified email, or
+   * registers a new one.
    */
   private async signIn(
     profile: OauthProfile,
@@ -95,15 +93,16 @@ export class SocialAuthService {
   }
 
   /**
-   * Only a provider-verified email proves the person owns the existing
-   * account; linking on an unverified one would hand that account over.
+   * Only a provider-verified email (Google) proves the person owns the
+   * existing account; linking on any other (Facebook) could hand it over.
+   * Such a person signs in by OTP instead.
    */
   private async linkExistingUser(
     user: User,
     profile: OauthProfile,
   ): Promise<User> {
     if (!profile.isEmailVerified) {
-      throw new BadRequestException(AUTH_MESSAGES.SOCIAL_EMAIL_UNVERIFIED);
+      throw new ConflictException(AUTH_MESSAGES.SOCIAL_ACCOUNT_EXISTS);
     }
 
     // Never attach a provider identity to an admin or a blocked account.

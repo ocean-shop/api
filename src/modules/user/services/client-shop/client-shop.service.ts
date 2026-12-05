@@ -6,7 +6,7 @@ import { SHOP_MESSAGES } from '../../../catalog/constants/shop-messages.constant
 import { User } from '../../entities/user.entity';
 import { AuthClientRepository } from '../../repositories/auth-client/auth-client.repository';
 
-/** Shop membership steps shared by every client sign-in flow (OTP, Google, Apple). */
+/** Shop membership steps shared by every client sign-in flow (OTP, Google, Facebook). */
 @Injectable()
 export class ClientShopService {
   constructor(

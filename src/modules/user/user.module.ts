@@ -39,8 +39,7 @@ import { AuthClientService } from './services/auth-client/auth-client.service';
 import { OauthAccountRepository } from './repositories/oauth-account/oauth-account.repository';
 import { ClientShopService } from './services/client-shop/client-shop.service';
 import { GoogleTokenVerifierService } from './services/google-token-verifier/google-token-verifier.service';
-import { AppleTokenVerifierService } from './services/apple-token-verifier/apple-token-verifier.service';
-import { AppleKeysService } from './services/apple-keys/apple-keys.service';
+import { FacebookTokenVerifierService } from './services/facebook-token-verifier/facebook-token-verifier.service';
 import { SocialAuthService } from './services/social-auth/social-auth.service';
 import { RequestOtpService } from './services/request-otp/request-otp.service';
 import { VerifyOtpService } from './services/verify-otp/verify-otp.service';
@@ -142,8 +141,7 @@ import { resolveOtpThrottleTracker } from './helpers/otp-throttle/otp-throttle.h
     OauthAccountRepository,
     ClientShopService,
     GoogleTokenVerifierService,
-    AppleKeysService,
-    AppleTokenVerifierService,
+    FacebookTokenVerifierService,
     SocialAuthService,
     RequestOtpService,
     VerifyOtpService,

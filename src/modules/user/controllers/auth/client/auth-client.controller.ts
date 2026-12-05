@@ -10,6 +10,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiBody,
+  ApiConflictResponse,
   ApiCookieAuth,
   ApiOperation,
   ApiServiceUnavailableResponse,
@@ -42,7 +43,7 @@ import { AuthResponse } from '../../../models/auth.models';
 import { RequestClientOtpDto } from '../../../dto/request-client-otp.dto';
 import { VerifyClientOtpDto } from '../../../dto/verify-client-otp.dto';
 import { SocialLoginDto } from '../../../dto/social-login.dto';
-import { AppleLoginDto } from '../../../dto/apple-login.dto';
+import { FacebookLoginDto } from '../../../dto/facebook-login.dto';
 import { SocialAuthService } from '../../../services/social-auth/social-auth.service';
 
 @Controller('user/auth/client')
@@ -129,25 +130,26 @@ export class AuthClientController {
     return sendAuthSession(response, session, CLIENT_REFRESH_TOKEN_COOKIE);
   }
 
-  @Post('apple')
+  @Post('facebook')
   @ApiOperation({
     summary:
-      'Sign in or sign up with an Apple ID token; the refresh token is set as an httpOnly cookie',
+      'Sign in or sign up with a Facebook access token; the refresh token is set as an httpOnly cookie',
   })
-  @ApiBody({ type: AppleLoginDto })
+  @ApiBody({ type: FacebookLoginDto })
   @ApiUnauthorizedResponse({ description: AUTH_MESSAGES.SOCIAL_TOKEN_INVALID })
+  @ApiConflictResponse({ description: AUTH_MESSAGES.SOCIAL_ACCOUNT_EXISTS })
   @ApiServiceUnavailableResponse({
     description: AUTH_MESSAGES.SOCIAL_PROVIDER_NOT_CONFIGURED,
   })
-  async signInWithApple(
-    @Body() appleLoginDto: AppleLoginDto,
+  async signInWithFacebook(
+    @Body() facebookLoginDto: FacebookLoginDto,
     @Headers('user-agent') userAgent: string,
     @Ip() ipAddress: string,
     @Headers(CLIENT_IP_HEADER) clientIp: string | undefined,
     @Res({ passthrough: true }) response: Response,
   ): Promise<AuthResponse> {
-    const session = await this.socialAuthService.signInWithApple(
-      appleLoginDto,
+    const session = await this.socialAuthService.signInWithFacebook(
+      facebookLoginDto,
       { userAgent, ipAddress: resolveClientIp(clientIp, ipAddress) },
     );
 

@@ -1,5 +1,5 @@
 import {
-  isTrueClaim,
+  normalizeEmail,
   normalizeFullName,
   parseClientIds,
 } from './oauth.helpers';
@@ -18,19 +18,6 @@ describe('oauth helpers', () => {
     });
   });
 
-  describe('isTrueClaim', () => {
-    it('should accept a boolean true and the string "true"', () => {
-      expect(isTrueClaim(true)).toBe(true);
-      expect(isTrueClaim('true')).toBe(true);
-    });
-
-    it('should reject false, "false" and a missing claim', () => {
-      expect(isTrueClaim(false)).toBe(false);
-      expect(isTrueClaim('false')).toBe(false);
-      expect(isTrueClaim(undefined)).toBe(false);
-    });
-  });
-
   describe('normalizeFullName', () => {
     it('should trim the name', () => {
       expect(normalizeFullName('  Taras  ')).toBe('Taras');
@@ -39,6 +26,17 @@ describe('oauth helpers', () => {
     it('should return null for blank or missing names', () => {
       expect(normalizeFullName('   ')).toBeNull();
       expect(normalizeFullName(undefined)).toBeNull();
+    });
+  });
+
+  describe('normalizeEmail', () => {
+    it('should trim and lower-case the email', () => {
+      expect(normalizeEmail(' Client@Example.COM ')).toBe('client@example.com');
+    });
+
+    it('should return null for blank or missing emails', () => {
+      expect(normalizeEmail('  ')).toBeNull();
+      expect(normalizeEmail(undefined)).toBeNull();
     });
   });
 });
