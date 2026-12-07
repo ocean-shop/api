@@ -1,21 +1,33 @@
+import { NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
+import { USER_MESSAGES } from '../../constants/user-messages.constants';
+import { UserSessionRepository } from '../../repositories/user-session/user-session.repository';
 import { UsersRepository } from '../../repositories/users/users.repository';
 import { UsersService } from './users.service';
 
 describe('UsersService', () => {
   let service: UsersService;
   let usersRepository: UsersRepository;
+  let userSessionRepository: {
+    findActiveByUserId: jest.Mock;
+    revoke: jest.Mock;
+  };
 
   beforeEach(async () => {
     const usersRepositoryMock = {
       findUsersByShopId: jest.fn(),
       findUserDetailsById: jest.fn(),
     };
+    userSessionRepository = {
+      findActiveByUserId: jest.fn(),
+      revoke: jest.fn(),
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         UsersService,
         { provide: UsersRepository, useValue: usersRepositoryMock },
+        { provide: UserSessionRepository, useValue: userSessionRepository },
       ],
     }).compile();
 
@@ -105,22 +117,48 @@ describe('UsersService', () => {
     );
   });
 
-  it('should return user details by id', async () => {
+  it('should return user details with only the live sessions', async () => {
     const userId = '98f21967-fce6-4ceb-af61-304913f593a7';
-    const expected = {
+    const user = {
       id: userId,
       role: { name: 'user' },
-      sessions: [{ id: 'session-1' }],
       otps: [{ id: 'otp-1' }],
       orders: [{ id: 'order-1', userId }],
     };
+    const sessions = [{ id: 'session-1' }];
     jest
       .mocked(usersRepository.findUserDetailsById)
-      .mockResolvedValue(expected as any);
+      .mockResolvedValue(user as any);
+    userSessionRepository.findActiveByUserId.mockResolvedValue(sessions);
 
     const result = await service.getUserDetails(userId);
 
     expect(usersRepository.findUserDetailsById).toHaveBeenCalledWith(userId);
-    expect(result).toEqual(expected);
+    expect(userSessionRepository.findActiveByUserId).toHaveBeenCalledWith(
+      userId,
+    );
+    expect(result).toEqual({ ...user, sessions });
+  });
+
+  describe('revokeUserSession', () => {
+    it('should revoke the session of the user', async () => {
+      userSessionRepository.revoke.mockResolvedValue(true);
+
+      await expect(
+        service.revokeUserSession('user-1', 'session-1'),
+      ).resolves.toEqual({ message: USER_MESSAGES.SESSION_REVOKED });
+      expect(userSessionRepository.revoke).toHaveBeenCalledWith(
+        'session-1',
+        'user-1',
+      );
+    });
+
+    it('should throw when the user has no such open session', async () => {
+      userSessionRepository.revoke.mockResolvedValue(false);
+
+      await expect(
+        service.revokeUserSession('user-1', 'session-1'),
+      ).rejects.toThrow(new NotFoundException(USER_MESSAGES.SESSION_NOT_FOUND));
+    });
   });
 });

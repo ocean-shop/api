@@ -9,6 +9,7 @@ import { AuthClientService } from './auth-client.service';
 import { AuthService } from '../auth/auth.service';
 import { RequestOtpService } from '../request-otp/request-otp.service';
 import { UserSessionService } from '../user-session/user-session.service';
+import { ClientShopService } from '../client-shop/client-shop.service';
 import { AuthClientRepository } from '../../repositories/auth-client/auth-client.repository';
 import { OtpPurpose } from '../../entities/enums/auth-otp.enum';
 
@@ -70,6 +71,7 @@ describe('AuthClientService', () => {
         { provide: RequestOtpService, useValue: requestOtpService },
         { provide: UserSessionService, useValue: userSessionService },
         { provide: EventEmitter2, useValue: eventEmitter },
+        ClientShopService,
       ],
     }).compile();
 

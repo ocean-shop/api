@@ -4,6 +4,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { AUTH_MESSAGES } from '../../constants/auth-messages.constants';
 import { AuthenticatedRequest } from '../../models/auth-request.models';
 import { UserRepository } from '../../repositories/user/user.repository';
+import { UserSessionRepository } from '../../repositories/user-session/user-session.repository';
 import { JwtAuthGuard } from './jwt-auth.guard';
 
 const contextFor = (request: Partial<AuthenticatedRequest>): ExecutionContext =>
@@ -19,6 +20,7 @@ describe('JwtAuthGuard', () => {
   let guard: JwtAuthGuard;
   let jwtService: { verifyAsync: jest.Mock };
   let userRepository: { findAuthState: jest.Mock };
+  let userSessionRepository: { isActive: jest.Mock };
 
   const invalidToken = new UnauthorizedException(
     AUTH_MESSAGES.ACCESS_TOKEN_INVALID,
@@ -31,12 +33,14 @@ describe('JwtAuthGuard', () => {
         .fn()
         .mockResolvedValue({ isActive: true, role: 'admin' }),
     };
+    userSessionRepository = { isActive: jest.fn().mockResolvedValue(true) };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         JwtAuthGuard,
         { provide: JwtService, useValue: jwtService },
         { provide: UserRepository, useValue: userRepository },
+        { provide: UserSessionRepository, useValue: userSessionRepository },
       ],
     }).compile();
 
@@ -44,7 +48,12 @@ describe('JwtAuthGuard', () => {
   });
 
   it('should attach the verified payload to the request', async () => {
-    const payload = { sub: 'user-1', role: 'admin', type: 'access' };
+    const payload = {
+      sub: 'user-1',
+      role: 'admin',
+      type: 'access',
+      sid: 'session-1',
+    };
     jwtService.verifyAsync.mockResolvedValue(payload);
     const request = bearer('token-123');
 
@@ -52,6 +61,10 @@ describe('JwtAuthGuard', () => {
 
     expect(jwtService.verifyAsync).toHaveBeenCalledWith('token-123');
     expect(userRepository.findAuthState).toHaveBeenCalledWith('user-1');
+    expect(userSessionRepository.isActive).toHaveBeenCalledWith(
+      'session-1',
+      'user-1',
+    );
     expect(request.user).toEqual(payload);
   });
 
@@ -60,6 +73,7 @@ describe('JwtAuthGuard', () => {
       sub: 'user-1',
       role: 'super',
       type: 'access',
+      sid: 'session-1',
     });
     userRepository.findAuthState.mockResolvedValue({
       isActive: true,
@@ -92,7 +106,8 @@ describe('JwtAuthGuard', () => {
 
   it.each([
     ['a refresh token', { sub: 'user-1', sid: 's', type: 'refresh' }],
-    ['a token without a type', { sub: 'user-1', role: 'admin' }],
+    ['a token without a type', { sub: 'user-1', role: 'admin', sid: 's' }],
+    ['a token without a session id', { sub: 'user-1', type: 'access' }],
   ])('should reject %s', async (_label, payload) => {
     jwtService.verifyAsync.mockResolvedValue(payload);
 
@@ -100,14 +115,34 @@ describe('JwtAuthGuard', () => {
       guard.canActivate(contextFor(bearer('token'))),
     ).rejects.toThrow(invalidToken);
     expect(userRepository.findAuthState).not.toHaveBeenCalled();
+    expect(userSessionRepository.isActive).not.toHaveBeenCalled();
   });
 
   it.each([
     ['blocked', { isActive: false, role: 'admin' }],
     ['deleted', null],
   ])('should reject a user who was %s after login', async (_label, state) => {
-    jwtService.verifyAsync.mockResolvedValue({ sub: 'user-1', type: 'access' });
+    jwtService.verifyAsync.mockResolvedValue({
+      sub: 'user-1',
+      type: 'access',
+      sid: 'session-1',
+    });
     userRepository.findAuthState.mockResolvedValue(state);
+    const request = bearer('token');
+
+    await expect(guard.canActivate(contextFor(request))).rejects.toThrow(
+      invalidToken,
+    );
+    expect(request.user).toBeUndefined();
+  });
+
+  it('should reject a token whose session was revoked or expired', async () => {
+    jwtService.verifyAsync.mockResolvedValue({
+      sub: 'user-1',
+      type: 'access',
+      sid: 'session-1',
+    });
+    userSessionRepository.isActive.mockResolvedValue(false);
     const request = bearer('token');
 
     await expect(guard.canActivate(contextFor(request))).rejects.toThrow(

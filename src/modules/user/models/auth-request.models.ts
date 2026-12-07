@@ -7,6 +7,8 @@ export type JwtPayload = {
   role?: string | null;
   mobileNumber: string | null;
   type?: TokenType;
+  /** Id of the `user_sessions` row; the token stops working once it is revoked. */
+  sid?: string;
 };
 
 export type AuthenticatedRequest = Request & {

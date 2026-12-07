@@ -3,6 +3,7 @@ import { JwtService } from '@nestjs/jwt';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AuthenticatedRequest } from '../../models/auth-request.models';
 import { UserRepository } from '../../repositories/user/user.repository';
+import { UserSessionRepository } from '../../repositories/user-session/user-session.repository';
 import { OptionalJwtAuthGuard } from './optional-jwt-auth.guard';
 
 const contextFor = (request: Partial<AuthenticatedRequest>): ExecutionContext =>
@@ -28,6 +29,10 @@ describe('OptionalJwtAuthGuard', () => {
         OptionalJwtAuthGuard,
         { provide: JwtService, useValue: jwtService },
         { provide: UserRepository, useValue: userRepository },
+        {
+          provide: UserSessionRepository,
+          useValue: { isActive: jest.fn().mockResolvedValue(true) },
+        },
       ],
     }).compile();
 
@@ -44,7 +49,12 @@ describe('OptionalJwtAuthGuard', () => {
   });
 
   it('should attach the user when a valid token is sent', async () => {
-    const payload = { sub: 'user-1', role: 'user', type: 'access' };
+    const payload = {
+      sub: 'user-1',
+      role: 'user',
+      type: 'access',
+      sid: 'session-1',
+    };
     jwtService.verifyAsync.mockResolvedValue(payload);
     const request: Partial<AuthenticatedRequest> = {
       headers: { authorization: 'Bearer token-123' },

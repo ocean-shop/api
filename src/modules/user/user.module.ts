@@ -24,6 +24,7 @@ import { ProfileController } from './controllers/users/client/profile-client/pro
 import { ShippingController } from './controllers/users/client/shippng-client/shipping-client.controller';
 import { DashboardController } from './controllers/users/client/dashboard-client/dashboard-client.controller';
 import { ContactsController } from './controllers/users/client/contacts/contacts-client.controller';
+import { SessionsClientController } from './controllers/users/client/sessions-client/sessions-client.controller';
 import { UserRepository } from './repositories/user/user.repository';
 import { AuthOtpRepository } from './repositories/auth-otp/auth-otp.repository';
 import { UserSessionRepository } from './repositories/user-session/user-session.repository';
@@ -35,6 +36,11 @@ import { UsersRepository } from './repositories/users/users.repository';
 import { AuthClientRepository } from './repositories/auth-client/auth-client.repository';
 import { AuthService } from './services/auth/auth.service';
 import { AuthClientService } from './services/auth-client/auth-client.service';
+import { OauthAccountRepository } from './repositories/oauth-account/oauth-account.repository';
+import { ClientShopService } from './services/client-shop/client-shop.service';
+import { GoogleTokenVerifierService } from './services/google-token-verifier/google-token-verifier.service';
+import { FacebookTokenVerifierService } from './services/facebook-token-verifier/facebook-token-verifier.service';
+import { SocialAuthService } from './services/social-auth/social-auth.service';
 import { RequestOtpService } from './services/request-otp/request-otp.service';
 import { VerifyOtpService } from './services/verify-otp/verify-otp.service';
 import { RefreshTokenService } from './services/refresh-token/refresh-token.service';
@@ -49,6 +55,7 @@ import { DashboardService } from './services/dashboard/dashboard.service';
 import { ContactsService } from './services/contacts/contacts.service';
 import { AdminsService } from './services/admins/admins.service';
 import { UsersService } from './services/users/users.service';
+import { SessionsClientService } from './services/sessions-client/sessions-client.service';
 import { EmailProcessor } from './processors/email/email.processor';
 import { isEmailQueueEnabled } from '../../core/queue/helpers/queue/queue.helpers';
 import { JwtAuthGuard } from './guards/jwt-auth/jwt-auth.guard';
@@ -65,7 +72,7 @@ import { resolveOtpThrottleTracker } from './helpers/otp-throttle/otp-throttle.h
 
 /**
  * Global because every feature module guards its routes with `JwtAuthGuard`,
- * which needs `UserRepository`, and catalog and user import each other.
+ * which needs `UserRepository` and `UserSessionRepository`, and catalog and user import each other.
  */
 @Global()
 @Module({
@@ -117,6 +124,7 @@ import { resolveOtpThrottleTracker } from './helpers/otp-throttle/otp-throttle.h
     ShippingController,
     DashboardController,
     ContactsController,
+    SessionsClientController,
   ],
   providers: [
     UserRepository,
@@ -130,6 +138,11 @@ import { resolveOtpThrottleTracker } from './helpers/otp-throttle/otp-throttle.h
     AuthClientRepository,
     AuthService,
     AuthClientService,
+    OauthAccountRepository,
+    ClientShopService,
+    GoogleTokenVerifierService,
+    FacebookTokenVerifierService,
+    SocialAuthService,
     RequestOtpService,
     VerifyOtpService,
     RefreshTokenService,
@@ -144,6 +157,7 @@ import { resolveOtpThrottleTracker } from './helpers/otp-throttle/otp-throttle.h
     ContactsService,
     AdminsService,
     UsersService,
+    SessionsClientService,
     JwtAuthGuard,
     RolesGuard,
     // The processor only runs when the BullMQ queue is enabled.

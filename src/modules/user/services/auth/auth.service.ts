@@ -159,6 +159,7 @@ export class AuthService {
       role: user.role?.name,
       mobileNumber: user.mobileNumber,
       type: TOKEN_TYPES.ACCESS,
+      sid: sessionId,
     };
     const refreshPayload: RefreshTokenPayload = {
       sub: user.id,

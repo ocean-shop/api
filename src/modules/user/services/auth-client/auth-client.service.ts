@@ -3,16 +3,12 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { EventEmitter2 } from '@nestjs/event-emitter';
 import { isEmail } from 'class-validator';
-import { NOTIFICATION_EVENTS } from '../../../notifications/constants/notification.constants';
-import { CustomerRegisteredEvent } from '../../../notifications/models/notification.models';
 import { MessageResponse } from '../../../../core/response/models/response.models';
 import { AUTH_MESSAGES } from '../../constants/auth-messages.constants';
 import { UKRAINIAN_PHONE_REGEX } from '../../constants/phone.constants';
 import { ROLES } from '../../constants/role.constants';
 import { USER_MESSAGES } from '../../constants/user-messages.constants';
-import { SHOP_MESSAGES } from '../../../catalog/constants/shop-messages.constants';
 import { User } from '../../entities/user.entity';
 import { RequestClientOtpDto } from '../../dto/request-client-otp.dto';
 import { VerifyClientOtpDto } from '../../dto/verify-client-otp.dto';
@@ -22,6 +18,7 @@ import { AuthSession, LoginIdentity } from '../../models/auth.models';
 import { AuthService } from '../auth/auth.service';
 import { RequestOtpService } from '../request-otp/request-otp.service';
 import { UserSessionService } from '../user-session/user-session.service';
+import { ClientShopService } from '../client-shop/client-shop.service';
 import { AuthClientRepository } from '../../repositories/auth-client/auth-client.repository';
 
 @Injectable()
@@ -31,7 +28,7 @@ export class AuthClientService {
     private readonly authService: AuthService,
     private readonly requestOtpService: RequestOtpService,
     private readonly userSessionService: UserSessionService,
-    private readonly eventEmitter: EventEmitter2,
+    private readonly clientShopService: ClientShopService,
   ) {}
 
   async requestOtp(dto: RequestClientOtpDto): Promise<MessageResponse> {
@@ -85,40 +82,11 @@ export class AuthClientService {
     }
 
     this.assertClient(user);
-    await this.assertShopExists(dto.shopId);
+    await this.clientShopService.assertShopExists(dto.shopId);
     await this.processOtp(user, dto.code, email, phone);
-    const isNewCustomer = await this.authClientRepository.bindUserToShop(
-      user.id,
-      dto.shopId,
-    );
-
-    if (isNewCustomer) {
-      this.emitCustomerRegistered(user, dto.shopId);
-    }
+    await this.clientShopService.bindUserToShop(user, dto.shopId);
 
     return this.userSessionService.startSession(user, { userAgent, ipAddress });
-  }
-
-  /**
-   * "New customer" means new to this shop: a user already registered in
-   * another shop of the platform still shows up for this shop's admins.
-   */
-  private emitCustomerRegistered(user: User, shopId: string): void {
-    const event: CustomerRegisteredEvent = {
-      shopId,
-      userId: user.id,
-      email: user.email,
-      mobileNumber: user.mobileNumber,
-    };
-
-    this.eventEmitter.emit(NOTIFICATION_EVENTS.CUSTOMER_REGISTERED, event);
-  }
-
-  private async assertShopExists(shopId: string): Promise<void> {
-    const exists = await this.authClientRepository.shopExists(shopId);
-    if (!exists) {
-      throw new NotFoundException(SHOP_MESSAGES.NOT_FOUND);
-    }
   }
 
   private parseLogin(login: string): LoginIdentity {
