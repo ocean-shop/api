@@ -30,6 +30,7 @@
     "seed:prod": "node dist/core/db/seeders/seed.js"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.18.0",
     "@nestjs/bullmq": "^11.0.4",
     "@nestjs/common": "^11.0.1",
     "@nestjs/config": "^4.0.4",
