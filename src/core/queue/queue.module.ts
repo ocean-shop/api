@@ -1,7 +1,10 @@
 import { DynamicModule, Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { BullModule } from '@nestjs/bullmq';
-import { EMAIL_QUEUE } from './constants/queue.constants';
+import {
+  EMAIL_QUEUE,
+  REVIEW_MODERATION_QUEUE,
+} from './constants/queue.constants';
 import { isEmailQueueEnabled } from './helpers/queue/queue.helpers';
 
 @Module({})
@@ -36,7 +39,10 @@ export class QueueModule {
           },
           inject: [ConfigService],
         }),
-        BullModule.registerQueue({ name: EMAIL_QUEUE }),
+        BullModule.registerQueue(
+          { name: EMAIL_QUEUE },
+          { name: REVIEW_MODERATION_QUEUE },
+        ),
       ],
       exports: [BullModule],
     };

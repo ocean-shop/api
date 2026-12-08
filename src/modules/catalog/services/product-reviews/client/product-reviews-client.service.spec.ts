@@ -4,11 +4,13 @@ import { PRODUCT_REVIEW_MESSAGES } from '../../../constants/product-review-messa
 import { ProductReviewStatus } from '../../../entities/enums/product-review.enum';
 import { ProductReview } from '../../../entities/product-review.entity';
 import { ProductReviewClientRepository } from '../../../repositories/product-review/client/product-review-client.repository';
+import { ReviewModerationService } from '../../review-moderation/review-moderation.service';
 import { ProductReviewsClientService } from './product-reviews-client.service';
 
 describe('ProductReviewsClientService', () => {
   let service: ProductReviewsClientService;
   let productReviewClientRepository: ProductReviewClientRepository;
+  let reviewModerationService: ReviewModerationService;
 
   const requester = {
     sub: 'user-1',
@@ -30,7 +32,10 @@ describe('ProductReviewsClientService', () => {
       hasPurchasedProduct: jest.fn(),
       findApprovedByProductPaginated: jest.fn(),
       create: jest.fn(),
-      save: jest.fn(),
+      save: jest.fn().mockResolvedValue({ id: 'review-1' }),
+    };
+    const reviewModerationServiceMock = {
+      scheduleModeration: jest.fn().mockResolvedValue(undefined),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -40,6 +45,10 @@ describe('ProductReviewsClientService', () => {
           provide: ProductReviewClientRepository,
           useValue: productReviewClientRepositoryMock,
         },
+        {
+          provide: ReviewModerationService,
+          useValue: reviewModerationServiceMock,
+        },
       ],
     }).compile();
 
@@ -48,6 +57,9 @@ describe('ProductReviewsClientService', () => {
     );
     productReviewClientRepository = module.get<ProductReviewClientRepository>(
       ProductReviewClientRepository,
+    );
+    reviewModerationService = module.get<ReviewModerationService>(
+      ReviewModerationService,
     );
   });
 
@@ -92,6 +104,9 @@ describe('ProductReviewsClientService', () => {
         approvedPurchase: true,
       });
       expect(productReviewClientRepository.save).toHaveBeenCalledWith(entity);
+      expect(reviewModerationService.scheduleModeration).toHaveBeenCalledWith(
+        'review-1',
+      );
       expect(result).toBe(saved);
     });
 

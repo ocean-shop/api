@@ -1,11 +1,13 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { IsNull, Repository } from 'typeorm';
 import { PaginatedResult } from '../../../../../core/response/models/response.models';
 import { PRODUCT_REVIEW_MESSAGES } from '../../../constants/product-review-messages.constants';
 import { PRODUCT_REVIEW_PRODUCT_SELECT } from '../../../constants/product-review.constants';
+import { ProductReviewStatus } from '../../../entities/enums/product-review.enum';
 import { ProductReview } from '../../../entities/product-review.entity';
 import { ProductReviewFilters } from '../../../models/product-review.models';
+import { ReviewModerationUpdate } from '../../../models/review-moderation.models';
 
 @Injectable()
 export class ProductReviewRepository {
@@ -65,5 +67,33 @@ export class ProductReviewRepository {
 
   async save(review: ProductReview): Promise<ProductReview> {
     return this.repository.save(review);
+  }
+
+  /** A review still waiting for its first AI moderation, or null. */
+  async findPendingUnmoderatedById(id: string): Promise<ProductReview | null> {
+    return this.repository.findOne({
+      where: {
+        id,
+        status: ProductReviewStatus.PENDING,
+        aiModeratedAt: IsNull(),
+      },
+    });
+  }
+
+  /**
+   * Writes the moderation result only while the review is still pending, so
+   * a decision an admin made in the meantime is never overwritten.
+   * Returns false when nothing was updated.
+   */
+  async applyModeration(
+    id: string,
+    update: ReviewModerationUpdate,
+  ): Promise<boolean> {
+    const result = await this.repository.update(
+      { id, status: ProductReviewStatus.PENDING },
+      update,
+    );
+
+    return (result.affected ?? 0) > 0;
   }
 }

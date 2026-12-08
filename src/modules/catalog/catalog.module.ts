@@ -55,6 +55,9 @@ import { ProductReviewsService } from './services/product-reviews/admin/product-
 import { ProductReviewsClientService } from './services/product-reviews/client/product-reviews-client.service';
 import { ProductReviewsController } from './controllers/product-reviews/admin/product-reviews.controller';
 import { ProductReviewsClientController } from './controllers/product-reviews/client/product-reviews-client.controller';
+import { ReviewModerationService } from './services/review-moderation/review-moderation.service';
+import { ReviewModerationProcessor } from './processors/review-moderation/review-moderation.processor';
+import { isEmailQueueEnabled } from '../../core/queue/helpers/queue/queue.helpers';
 
 @Module({
   imports: [
@@ -105,6 +108,7 @@ import { ProductReviewsClientController } from './controllers/product-reviews/cl
     RelatedProductsClientService,
     ProductReviewsService,
     ProductReviewsClientService,
+    ReviewModerationService,
     ShopRepository,
     CategoryRepository,
     CategoryClientRepository,
@@ -119,6 +123,8 @@ import { ProductReviewsClientController } from './controllers/product-reviews/cl
     ProductReviewClientRepository,
     JwtAuthGuard,
     RolesGuard,
+    // The processor only runs when the BullMQ queue is enabled.
+    ...(isEmailQueueEnabled() ? [ReviewModerationProcessor] : []),
   ],
   exports: [FavoriteProductRepository],
 })

@@ -16,16 +16,19 @@ import { ProductReviewStatus } from '../../../entities/enums/product-review.enum
 import { ProductReview } from '../../../entities/product-review.entity';
 import { ProductReviewsListResponse } from '../../../models/product-review.models';
 import { ProductReviewClientRepository } from '../../../repositories/product-review/client/product-review-client.repository';
+import { ReviewModerationService } from '../../review-moderation/review-moderation.service';
 
 @Injectable()
 export class ProductReviewsClientService {
   constructor(
     private readonly productReviewClientRepository: ProductReviewClientRepository,
+    private readonly reviewModerationService: ReviewModerationService,
   ) {}
 
   /**
-   * A new review waits for moderation (`pending`). "Approved purchase" is
-   * derived from the author's orders, never taken from the request.
+   * A new review waits for moderation (`pending`); AI moderation is scheduled
+   * in the background and may publish it. "Approved purchase" is derived from
+   * the author's orders, never taken from the request.
    */
   async createProductReview(
     dto: CreateProductReviewDto,
@@ -57,7 +60,10 @@ export class ProductReviewsClientService {
       approvedPurchase,
     });
 
-    return this.productReviewClientRepository.save(review);
+    const saved = await this.productReviewClientRepository.save(review);
+    await this.reviewModerationService.scheduleModeration(saved.id);
+
+    return saved;
   }
 
   async listProductReviews(
