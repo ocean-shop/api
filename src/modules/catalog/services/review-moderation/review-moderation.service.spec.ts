@@ -1,4 +1,4 @@
-import { Logger } from '@nestjs/common';
+﻿import { Logger } from '@nestjs/common';
 import { getQueueToken } from '@nestjs/bullmq';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
@@ -25,6 +25,7 @@ import {
 import { ProductReview } from '../../entities/product-review.entity';
 import { parseReviewModerationResult } from '../../helpers/review-moderation/review-moderation.helpers';
 import { ProductReviewRepository } from '../../repositories/product-review/admin/product-review.repository';
+import { ShopSettingsRepository } from '../../../settings/repositories/shop-settings/shop-settings.repository';
 import { ReviewModerationService } from './review-moderation.service';
 
 /** Lets fire-and-forget promises settle. */
@@ -35,7 +36,9 @@ describe('ReviewModerationService', () => {
   let service: ReviewModerationService;
   let productReviewRepository: ProductReviewRepository;
   let anthropicService: AnthropicService;
+  let shopSettingsRepository: ShopSettingsRepository;
   let queue: { add: jest.Mock };
+  const created = { id: 'review-1', shopId: 'shop-1' };
 
   const review = {
     id: 'review-1',
@@ -75,6 +78,11 @@ describe('ReviewModerationService', () => {
       generateStructured: jest.fn().mockResolvedValue(aiResult({})),
     };
     queue = { add: jest.fn().mockResolvedValue(undefined) };
+    const shopSettingsRepositoryMock = {
+      findByShopId: jest
+        .fn()
+        .mockResolvedValue({ shopId: 'shop-1', useAiReviewModeration: true }),
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -84,6 +92,10 @@ describe('ReviewModerationService', () => {
           useValue: productReviewRepositoryMock,
         },
         { provide: AnthropicService, useValue: anthropicServiceMock },
+        {
+          provide: ShopSettingsRepository,
+          useValue: shopSettingsRepositoryMock,
+        },
         { provide: getQueueToken(REVIEW_MODERATION_QUEUE), useValue: queue },
       ],
     }).compile();
@@ -93,6 +105,9 @@ describe('ReviewModerationService', () => {
       ProductReviewRepository,
     );
     anthropicService = module.get<AnthropicService>(AnthropicService);
+    shopSettingsRepository = module.get<ShopSettingsRepository>(
+      ShopSettingsRepository,
+    );
     jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
     jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
   });
@@ -110,7 +125,7 @@ describe('ReviewModerationService', () => {
     it('should queue a deduplicated job when BullMQ is enabled', async () => {
       process.env.EMAIL_QUEUE_ENABLED = 'true';
 
-      await service.scheduleModeration('review-1');
+      await service.scheduleModeration(created);
 
       expect(queue.add).toHaveBeenCalledWith(
         MODERATE_REVIEW_JOB,
@@ -127,7 +142,7 @@ describe('ReviewModerationService', () => {
       queue.add.mockRejectedValue(new Error('redis down'));
 
       await expect(
-        service.scheduleModeration('review-1'),
+        service.scheduleModeration(created),
       ).resolves.toBeUndefined();
       expect(Logger.prototype.error).toHaveBeenCalledWith(
         expect.stringContaining('review-1'),
@@ -135,7 +150,7 @@ describe('ReviewModerationService', () => {
     });
 
     it('should moderate in the background without the queue', async () => {
-      await service.scheduleModeration('review-1');
+      await service.scheduleModeration(created);
       await flushPromises();
 
       expect(queue.add).not.toHaveBeenCalled();
@@ -148,7 +163,7 @@ describe('ReviewModerationService', () => {
         .mockRejectedValue(new Error('overloaded'));
 
       await expect(
-        service.scheduleModeration('review-1'),
+        service.scheduleModeration(created),
       ).resolves.toBeUndefined();
       await flushPromises();
 
@@ -158,10 +173,46 @@ describe('ReviewModerationService', () => {
       expect(productReviewRepository.applyModeration).not.toHaveBeenCalled();
     });
 
+    it.each([
+      ['switched off', { shopId: 'shop-1', useAiReviewModeration: false }],
+      ['never saved', null],
+    ])(
+      'should do nothing when the shop setting is %s',
+      async (_case, settings) => {
+        jest
+          .mocked(shopSettingsRepository.findByShopId)
+          .mockResolvedValue(settings as never);
+
+        await service.scheduleModeration(created);
+        await flushPromises();
+
+        expect(shopSettingsRepository.findByShopId).toHaveBeenCalledWith(
+          'shop-1',
+        );
+        expect(queue.add).not.toHaveBeenCalled();
+        expect(
+          productReviewRepository.findPendingUnmoderatedById,
+        ).not.toHaveBeenCalled();
+      },
+    );
+
+    it('should not throw when the settings lookup fails', async () => {
+      jest
+        .mocked(shopSettingsRepository.findByShopId)
+        .mockRejectedValue(new Error('db down'));
+
+      await expect(
+        service.scheduleModeration(created),
+      ).resolves.toBeUndefined();
+      expect(Logger.prototype.error).toHaveBeenCalledWith(
+        expect.stringContaining('db down'),
+      );
+    });
+
     it('should do nothing when AI is disabled', async () => {
       jest.mocked(anthropicService.isEnabled).mockReturnValue(false);
 
-      await service.scheduleModeration('review-1');
+      await service.scheduleModeration(created);
       await flushPromises();
 
       expect(queue.add).not.toHaveBeenCalled();

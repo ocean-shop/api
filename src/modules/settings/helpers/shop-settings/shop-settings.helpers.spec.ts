@@ -68,6 +68,7 @@ describe('shop-settings helpers', () => {
         useAutomaticPayment: true,
         useOneClickPurchase: false,
         useCoupons: true,
+        useAiReviewModeration: true,
         colorScheme: { accent: '#123456' },
         createdAt: updatedAt,
         updatedAt,
@@ -80,6 +81,7 @@ describe('shop-settings helpers', () => {
         useAutomaticPayment: true,
         useOneClickPurchase: false,
         useCoupons: true,
+        useAiReviewModeration: true,
         colorScheme: { ...DEFAULT_COLOR_SCHEME, accent: '#123456' },
         updatedAt,
       });

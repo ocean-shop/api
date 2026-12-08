@@ -58,6 +58,7 @@ import { ProductReviewsClientController } from './controllers/product-reviews/cl
 import { ReviewModerationService } from './services/review-moderation/review-moderation.service';
 import { ReviewModerationProcessor } from './processors/review-moderation/review-moderation.processor';
 import { isEmailQueueEnabled } from '../../core/queue/helpers/queue/queue.helpers';
+import { SettingsModule } from '../settings/settings.module';
 
 @Module({
   imports: [
@@ -77,6 +78,7 @@ import { isEmailQueueEnabled } from '../../core/queue/helpers/queue/queue.helper
       ProductEmbedding,
       OrderProduct,
     ]),
+    SettingsModule,
   ],
   controllers: [
     ShopsController,

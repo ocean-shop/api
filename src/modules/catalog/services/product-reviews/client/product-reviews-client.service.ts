@@ -61,7 +61,7 @@ export class ProductReviewsClientService {
     });
 
     const saved = await this.productReviewClientRepository.save(review);
-    await this.reviewModerationService.scheduleModeration(saved.id);
+    await this.reviewModerationService.scheduleModeration(saved);
 
     return saved;
   }

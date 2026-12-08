@@ -34,6 +34,14 @@ export class ShopSettings {
   @Column({ type: 'boolean', name: 'use_coupons', default: false })
   useCoupons: boolean;
 
+  /** AI moderates new reviews and publishes clearly acceptable ones. */
+  @Column({
+    type: 'boolean',
+    name: 'use_ai_review_moderation',
+    default: false,
+  })
+  useAiReviewModeration: boolean;
+
   @Column({
     type: 'jsonb',
     name: 'color_scheme',

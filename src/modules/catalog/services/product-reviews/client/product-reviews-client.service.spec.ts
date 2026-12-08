@@ -105,7 +105,7 @@ describe('ProductReviewsClientService', () => {
       });
       expect(productReviewClientRepository.save).toHaveBeenCalledWith(entity);
       expect(reviewModerationService.scheduleModeration).toHaveBeenCalledWith(
-        'review-1',
+        saved,
       );
       expect(result).toBe(saved);
     });

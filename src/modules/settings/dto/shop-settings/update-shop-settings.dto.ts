@@ -35,6 +35,14 @@ export class UpdateShopSettingsDto {
   readonly useCoupons?: boolean;
 
   @ApiPropertyOptional({
+    description:
+      'AI checks new reviews: clearly acceptable ones are published automatically, the rest wait for an admin with the AI verdict attached',
+  })
+  @IsOptional()
+  @IsBoolean()
+  readonly useAiReviewModeration?: boolean;
+
+  @ApiPropertyOptional({
     type: UpdateColorSchemeDto,
     description:
       'Partial palette: only the sent tokens change, `null` resets a token.',

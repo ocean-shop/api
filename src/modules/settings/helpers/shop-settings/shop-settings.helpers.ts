@@ -68,6 +68,7 @@ export const toShopSettingsResponse = (
   useAutomaticPayment: settings.useAutomaticPayment,
   useOneClickPurchase: settings.useOneClickPurchase,
   useCoupons: settings.useCoupons,
+  useAiReviewModeration: settings.useAiReviewModeration,
   colorScheme: resolveColorScheme(settings.colorScheme ?? {}),
   updatedAt: settings.updatedAt,
 });

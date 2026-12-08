@@ -32,6 +32,7 @@ import type {
   ReviewModerationUpdate,
 } from '../../models/review-moderation.models';
 import { ProductReviewRepository } from '../../repositories/product-review/admin/product-review.repository';
+import { ShopSettingsRepository } from '../../../settings/repositories/shop-settings/shop-settings.repository';
 
 /**
  * AI moderation of new reviews. The AI only publishes a review it is confident
@@ -45,6 +46,7 @@ export class ReviewModerationService {
   constructor(
     private readonly productReviewRepository: ProductReviewRepository,
     private readonly anthropicService: AnthropicService,
+    private readonly shopSettingsRepository: ShopSettingsRepository,
     // Optional: the queue provider only exists when BullMQ is enabled.
     @Optional()
     @InjectQueue(REVIEW_MODERATION_QUEUE)
@@ -52,31 +54,46 @@ export class ReviewModerationService {
   ) {}
 
   /**
-   * Queues moderation (BullMQ) or runs it in the background in-process.
-   * Never throws and never makes the caller wait for the AI.
+   * Queues moderation (BullMQ) or runs it in the background in-process, when
+   * the shop has AI review moderation on. Never throws and never makes the
+   * caller wait for the AI.
    */
-  async scheduleModeration(reviewId: string): Promise<void> {
-    if (!this.anthropicService.isEnabled()) {
-      return;
-    }
+  async scheduleModeration(
+    review: Pick<ProductReview, 'id' | 'shopId'>,
+  ): Promise<void> {
+    try {
+      if (!(await this.isModerationEnabled(review.shopId))) {
+        return;
+      }
 
-    if (isEmailQueueEnabled() && this.moderationQueue) {
-      try {
+      if (isEmailQueueEnabled() && this.moderationQueue) {
         await this.moderationQueue.add(
           MODERATE_REVIEW_JOB,
-          { reviewId },
+          { reviewId: review.id },
           // jobId dedupes repeated scheduling of the same review.
-          { ...REVIEW_MODERATION_JOB_OPTIONS, jobId: reviewId },
+          { ...REVIEW_MODERATION_JOB_OPTIONS, jobId: review.id },
         );
-      } catch (error) {
-        this.logFailure(reviewId, 'queue', error);
+        return;
       }
+    } catch (error) {
+      this.logFailure(review.id, 'schedule', error);
       return;
     }
 
-    void this.moderateReview(reviewId).catch((error: unknown) =>
-      this.logFailure(reviewId, 'inline', error),
+    void this.moderateReview(review.id).catch((error: unknown) =>
+      this.logFailure(review.id, 'inline', error),
     );
+  }
+
+  /** AI must be configured and switched on in the shop's settings. */
+  private async isModerationEnabled(shopId: string): Promise<boolean> {
+    if (!this.anthropicService.isEnabled()) {
+      return false;
+    }
+
+    const settings = await this.shopSettingsRepository.findByShopId(shopId);
+
+    return settings?.useAiReviewModeration ?? false;
   }
 
   /**
