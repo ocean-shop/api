@@ -48,6 +48,7 @@ import { RelatedProductsController } from './controllers/related-products/admin/
 import { RelatedProductsClientController } from './controllers/related-products/client/related-products-client.controller';
 import { OrderProduct } from '../orders/entities/order-product.entity';
 import { ProductReview } from './entities/product-review.entity';
+import { ProductEmbedding } from './entities/product-embedding.entity';
 import { ProductReviewRepository } from './repositories/product-review/admin/product-review.repository';
 import { ProductReviewClientRepository } from './repositories/product-review/client/product-review-client.repository';
 import { ProductReviewsService } from './services/product-reviews/admin/product-reviews.service';
@@ -70,6 +71,7 @@ import { ProductReviewsClientController } from './controllers/product-reviews/cl
       UserFavoriteProduct,
       ProductRelated,
       ProductReview,
+      ProductEmbedding,
       OrderProduct,
     ]),
   ],
