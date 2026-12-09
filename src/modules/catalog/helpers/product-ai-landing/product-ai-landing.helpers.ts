@@ -148,7 +148,7 @@ const parseSection = (
 /**
  * Narrows the model's JSON to landing content. Structured outputs enforce the
  * shape; this applies the limits the schema can't express: text lengths, item
- * counts, image indexes that exist, one section per type, 2-3 sections.
+ * counts, image indexes that exist, one section per type, 2-4 sections.
  */
 export const parseAiLandingContent = (
   value: unknown,

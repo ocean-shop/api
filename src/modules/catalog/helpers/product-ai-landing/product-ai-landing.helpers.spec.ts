@@ -186,6 +186,14 @@ describe('product-ai-landing helpers', () => {
               imagePosition: 'right',
             },
             {
+              type: 'specs',
+              title: 'S',
+              rows: [
+                { label: 'a', value: 'b' },
+                { label: 'c', value: 'd' },
+              ],
+            },
+            {
               type: 'faq',
               title: 'F',
               items: [
