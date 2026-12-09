@@ -17,6 +17,7 @@ import { ProductVariationRepository } from '../../../repositories/product-variat
 import { ShopRepository } from '../../../repositories/shop/shop.repository';
 import { TagRepository } from '../../../repositories/tag/tag.repository';
 import { ProductImagesCloudinaryService } from '../../cloudinary/product-images-cloudinary.service';
+import { ProductAiLandingService } from '../../product-ai-landing/product-ai-landing.service';
 import { ProductsService } from './products.service';
 
 describe('ProductsService', () => {
@@ -29,6 +30,7 @@ describe('ProductsService', () => {
   let attributeRepository: AttributeRepository;
   let productImagesCloudinaryService: ProductImagesCloudinaryService;
   let cacheService: CacheService;
+  let productAiLandingService: ProductAiLandingService;
 
   beforeEach(async () => {
     const productRepositoryMock = {
@@ -92,6 +94,10 @@ describe('ProductsService', () => {
           useValue: productImagesCloudinaryServiceMock,
         },
         { provide: CacheService, useValue: cacheServiceMock },
+        {
+          provide: ProductAiLandingService,
+          useValue: { requestGeneration: jest.fn() },
+        },
       ],
     }).compile();
 
@@ -108,6 +114,9 @@ describe('ProductsService', () => {
       ProductImagesCloudinaryService,
     );
     cacheService = module.get<CacheService>(CacheService);
+    productAiLandingService = module.get<ProductAiLandingService>(
+      ProductAiLandingService,
+    );
   });
 
   it('should be defined', () => {
@@ -277,7 +286,6 @@ describe('ProductsService', () => {
       name: 'Ocean Tee',
       slug: 'ocean-tee',
       description: null,
-      landing: null,
       status: ProductStatus.DRAFT,
       available: true,
       isPopular: false,
@@ -289,8 +297,10 @@ describe('ProductsService', () => {
       metaDescription: null,
       canonicalUrl: null,
       noIndex: false,
+      useAiLanding: false,
     });
     expect(result).toEqual(payload);
+    expect(productAiLandingService.requestGeneration).not.toHaveBeenCalled();
   });
 
   it('should suffix a generated slug that is already taken in the shop', async () => {
@@ -539,6 +549,65 @@ describe('ProductsService', () => {
         oldPrice: 20,
       }),
     ).rejects.toThrow(BadRequestException);
+  });
+
+  it('should request an AI landing for a product created with it on', async () => {
+    const payload = { id: '1', shopId: 'shop-id', useAiLanding: true } as any;
+    jest.mocked(shopRepository.findById).mockResolvedValue({
+      id: 'shop-id',
+    } as any);
+    jest.mocked(productRepository.create).mockReturnValue(payload);
+    jest.mocked(productRepository.save).mockResolvedValue(payload);
+    jest.mocked(productRepository.findById).mockResolvedValue(payload);
+
+    await service.createProduct({
+      shopId: 'shop-id',
+      name: 'Ocean Tee',
+      price: 19.99,
+      useAiLanding: true,
+    });
+
+    expect(productRepository.create).toHaveBeenCalledWith(
+      expect.objectContaining({ useAiLanding: true }),
+    );
+    expect(productAiLandingService.requestGeneration).toHaveBeenCalledWith(
+      payload,
+    );
+  });
+
+  it('should request an AI landing when the flag is switched on', async () => {
+    const existing = {
+      id: '1',
+      shopId: 'shop-id',
+      price: '10.00',
+      oldPrice: null,
+      useAiLanding: false,
+    } as any;
+    jest.mocked(productRepository.findById).mockResolvedValue(existing);
+
+    await service.updateProduct('1', { useAiLanding: true });
+
+    expect(productRepository.save).toHaveBeenCalledWith(
+      expect.objectContaining({ useAiLanding: true }),
+    );
+    expect(productAiLandingService.requestGeneration).toHaveBeenCalledWith(
+      expect.objectContaining({ id: '1', shopId: 'shop-id' }),
+    );
+  });
+
+  it('should not regenerate the AI landing when it was already on', async () => {
+    const existing = {
+      id: '1',
+      shopId: 'shop-id',
+      price: '10.00',
+      oldPrice: null,
+      useAiLanding: true,
+    } as any;
+    jest.mocked(productRepository.findById).mockResolvedValue(existing);
+
+    await service.updateProduct('1', { useAiLanding: true, name: 'New' });
+
+    expect(productAiLandingService.requestGeneration).not.toHaveBeenCalled();
   });
 
   it('should update a product', async () => {

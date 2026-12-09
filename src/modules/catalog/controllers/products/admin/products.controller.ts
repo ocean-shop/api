@@ -31,6 +31,7 @@ import { ProductVariationDto } from '../../../dto/products/product-variation.dto
 import { CreateProductDto } from '../../../dto/products/create-product.dto';
 import { ListProductsQueryDto } from '../../../dto/products/list-products-query.dto';
 import { UpdateProductDto } from '../../../dto/products/update-product.dto';
+import { ProductAiLandingService } from '../../../services/product-ai-landing/product-ai-landing.service';
 import { ProductsService } from '../../../services/products/admin/products.service';
 
 @Controller('catalog/products')
@@ -39,7 +40,10 @@ import { ProductsService } from '../../../services/products/admin/products.servi
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles(...ADMIN_ROLES)
 export class ProductsController {
-  constructor(private readonly productsService: ProductsService) {}
+  constructor(
+    private readonly productsService: ProductsService,
+    private readonly productAiLandingService: ProductAiLandingService,
+  ) {}
 
   @Get()
   @ApiOperation({ summary: 'List products with filters and pagination' })
@@ -113,6 +117,17 @@ export class ProductsController {
   @ApiParam({ name: 'id', type: String, format: 'uuid' })
   async removeProduct(@Param('id', ParseUUIDPipe) id: string) {
     return this.productsService.removeProduct(id);
+  }
+
+  @Post(':id/ai-landing')
+  @ApiOperation({
+    summary: 'Regenerate the AI landing of a product',
+    description:
+      'Starts a background generation and returns the landing in pending state. 400 when useAiLanding is off, 409 while a generation is running, 503 when AI is not configured.',
+  })
+  @ApiParam({ name: 'id', type: String, format: 'uuid' })
+  async regenerateAiLanding(@Param('id', ParseUUIDPipe) id: string) {
+    return this.productAiLandingService.regenerateLanding(id);
   }
 
   @Post(':id/categories')

@@ -101,7 +101,10 @@ export class ProductClientRepository extends ProductQueryRepository {
     shopId: string,
     productId: string,
   ): Promise<Product | null> {
-    return this.findOneActiveWithRelations({ id: productId, shopId });
+    return this.findOneActiveWithRelations(
+      { id: productId, shopId },
+      { withAiLanding: true },
+    );
   }
 
   /** Same as `findActiveByShopIdAndId`, addressed by the slug the storefront URLs carry. */
@@ -109,7 +112,10 @@ export class ProductClientRepository extends ProductQueryRepository {
     shopId: string,
     slug: string,
   ): Promise<Product | null> {
-    return this.findOneActiveWithRelations({ slug, shopId });
+    return this.findOneActiveWithRelations(
+      { slug, shopId },
+      { withAiLanding: true },
+    );
   }
 
   /**
@@ -134,19 +140,24 @@ export class ProductClientRepository extends ProductQueryRepository {
   async findActiveMainBannerByShopId(shopId: string): Promise<Product | null> {
     return this.findOneActiveWithRelations(
       { shopId, isMainBanner: true },
-      { updatedAt: 'DESC' },
+      { order: { updatedAt: 'DESC' } },
     );
   }
 
+  /** The AI landing is loaded only for the product page (not banners). */
   private async findOneActiveWithRelations(
     where: FindOptionsWhere<Product>,
-    order?: FindOptionsOrder<Product>,
+    options: {
+      order?: FindOptionsOrder<Product>;
+      withAiLanding?: boolean;
+    } = {},
   ): Promise<Product | null> {
     const product = await this.repository.findOne({
       where: { ...where, status: ProductStatus.ACTIVE },
-      order,
+      order: options.order,
       relations: {
         tags: true,
+        aiLanding: options.withAiLanding ?? false,
         images: true,
         variations: {
           images: true,

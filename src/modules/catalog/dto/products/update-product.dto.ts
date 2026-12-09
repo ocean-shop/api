@@ -48,10 +48,13 @@ export class UpdateProductDto {
   @IsString()
   readonly description?: string | null;
 
-  @ApiPropertyOptional({ nullable: true })
+  @ApiPropertyOptional({
+    description:
+      'Show an AI-generated landing on the storefront. Switching it on starts a generation.',
+  })
   @IsOptional()
-  @IsString()
-  readonly landing?: string | null;
+  @IsBoolean()
+  readonly useAiLanding?: boolean;
 
   @ApiPropertyOptional({ enum: ProductStatus })
   @IsOptional()

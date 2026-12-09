@@ -57,6 +57,10 @@ import { ProductReviewsController } from './controllers/product-reviews/admin/pr
 import { ProductReviewsClientController } from './controllers/product-reviews/client/product-reviews-client.controller';
 import { ReviewModerationService } from './services/review-moderation/review-moderation.service';
 import { ReviewModerationProcessor } from './processors/review-moderation/review-moderation.processor';
+import { ProductAiLanding } from './entities/product-ai-landing.entity';
+import { ProductAiLandingRepository } from './repositories/product-ai-landing/product-ai-landing.repository';
+import { ProductAiLandingService } from './services/product-ai-landing/product-ai-landing.service';
+import { ProductAiLandingProcessor } from './processors/product-ai-landing/product-ai-landing.processor';
 import { isEmailQueueEnabled } from '../../core/queue/helpers/queue/queue.helpers';
 import { SettingsModule } from '../settings/settings.module';
 
@@ -76,6 +80,7 @@ import { SettingsModule } from '../settings/settings.module';
       ProductRelated,
       ProductReview,
       ProductEmbedding,
+      ProductAiLanding,
       OrderProduct,
     ]),
     SettingsModule,
@@ -111,6 +116,7 @@ import { SettingsModule } from '../settings/settings.module';
     ProductReviewsService,
     ProductReviewsClientService,
     ReviewModerationService,
+    ProductAiLandingService,
     ShopRepository,
     CategoryRepository,
     CategoryClientRepository,
@@ -123,10 +129,13 @@ import { SettingsModule } from '../settings/settings.module';
     RelatedProductRepository,
     ProductReviewRepository,
     ProductReviewClientRepository,
+    ProductAiLandingRepository,
     JwtAuthGuard,
     RolesGuard,
-    // The processor only runs when the BullMQ queue is enabled.
-    ...(isEmailQueueEnabled() ? [ReviewModerationProcessor] : []),
+    // The processors only run when the BullMQ queue is enabled.
+    ...(isEmailQueueEnabled()
+      ? [ReviewModerationProcessor, ProductAiLandingProcessor]
+      : []),
   ],
   exports: [FavoriteProductRepository],
 })

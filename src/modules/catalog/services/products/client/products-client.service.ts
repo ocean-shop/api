@@ -33,8 +33,10 @@ import {
   resolvePagination,
   toListResponse,
 } from '../../../../../core/response/helpers/list-response/list-response.helpers';
+import { toStorefrontAiLanding } from '../../../helpers/product-ai-landing/product-ai-landing.helpers';
 import { AttributeFilterOption } from '../../../models/attribute.models';
 import { CatalogCategoryOption } from '../../../models/category.models';
+import { StorefrontProduct } from '../../../models/product-ai-landing.models';
 import {
   CatalogFilter,
   CatalogProductFilters,
@@ -259,7 +261,10 @@ export class ProductsClientService {
     );
   }
 
-  async getProductById(productId: string, shopId: string): Promise<Product> {
+  async getProductById(
+    productId: string,
+    shopId: string,
+  ): Promise<StorefrontProduct> {
     // The lookup runs inside the cached section on purpose: only a matching
     // pair ever gets stored, so a foreign product still hits the database and
     // still 404s.
@@ -282,12 +287,15 @@ export class ProductsClientService {
           throw new NotFoundException(PRODUCT_MESSAGES.NOT_FOUND);
         }
 
-        return product;
+        return toStorefrontAiLanding(product);
       },
     );
   }
 
-  async getProductBySlug(slug: string, shopId: string): Promise<Product> {
+  async getProductBySlug(
+    slug: string,
+    shopId: string,
+  ): Promise<StorefrontProduct> {
     // Same contract as `getProductById`: only a matching pair is ever cached.
     return this.cacheService.wrap(
       {
@@ -306,7 +314,7 @@ export class ProductsClientService {
           throw new NotFoundException(PRODUCT_MESSAGES.NOT_FOUND);
         }
 
-        return product;
+        return toStorefrontAiLanding(product);
       },
     );
   }

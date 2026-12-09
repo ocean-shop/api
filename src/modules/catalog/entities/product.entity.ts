@@ -7,12 +7,14 @@ import {
   ManyToMany,
   ManyToOne,
   OneToMany,
+  OneToOne,
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
 import { Attribute } from './attribute.entity';
 import { Category } from './category.entity';
 import { ProductStatus, ProductType } from './enums/product.enum';
+import { ProductAiLanding } from './product-ai-landing.entity';
 import { ProductImage } from './product-image.entity';
 import { ProductVariation } from './product-variation.entity';
 import { Shop } from './shop.entity';
@@ -42,9 +44,6 @@ export class Product {
 
   @Column({ type: 'text', nullable: true })
   description: string | null;
-
-  @Column({ type: 'text', nullable: true })
-  landing: string | null;
 
   @Column({
     type: 'enum',
@@ -100,6 +99,10 @@ export class Product {
   @Column({ type: 'boolean', default: false, name: 'no_index' })
   noIndex: boolean;
 
+  /** Show the AI-generated landing on the storefront (see aiLanding). */
+  @Column({ type: 'boolean', default: false, name: 'use_ai_landing' })
+  useAiLanding: boolean;
+
   @CreateDateColumn({ type: 'timestamptz', name: 'created_at' })
   createdAt: Date;
 
@@ -146,4 +149,8 @@ export class Product {
     cascade: true,
   })
   variations: ProductVariation[];
+
+  /** Loaded only where needed (product page, admin product). */
+  @OneToOne(() => ProductAiLanding, (landing) => landing.product)
+  aiLanding?: ProductAiLanding | null;
 }
