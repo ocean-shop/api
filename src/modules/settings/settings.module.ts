@@ -26,5 +26,7 @@ import { ShopSettingsClientService } from './services/shop-settings/client/shop-
     JwtAuthGuard,
     RolesGuard,
   ],
+  // Catalog reads per-shop feature switches (e.g. AI review moderation).
+  exports: [ShopSettingsRepository],
 })
 export class SettingsModule {}

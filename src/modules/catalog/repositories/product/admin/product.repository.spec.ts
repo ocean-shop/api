@@ -284,6 +284,7 @@ describe('ProductRepository', () => {
         tags: true,
         attributes: true,
         images: true,
+        aiLanding: true,
         variations: {
           attributes: {
             attributeType: true,

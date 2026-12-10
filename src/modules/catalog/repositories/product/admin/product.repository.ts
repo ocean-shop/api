@@ -155,6 +155,7 @@ export class ProductRepository extends ProductQueryRepository {
         tags: true,
         attributes: true,
         images: true,
+        aiLanding: true,
         variations: {
           attributes: {
             attributeType: true,

@@ -9,12 +9,14 @@ import { ProductVariationDto } from '../../../dto/products/product-variation.dto
 import { CreateProductDto } from '../../../dto/products/create-product.dto';
 import { UpdateProductDto } from '../../../dto/products/update-product.dto';
 import { ProductStatus } from '../../../entities/enums/product.enum';
+import { ProductAiLandingService } from '../../../services/product-ai-landing/product-ai-landing.service';
 import { ProductsService } from '../../../services/products/admin/products.service';
 import { ProductsController } from './products.controller';
 
 describe('ProductsController', () => {
   let controller: ProductsController;
   let productsService: ProductsService;
+  let productAiLandingService: ProductAiLandingService;
 
   beforeEach(async () => {
     const productsServiceMock = {
@@ -36,7 +38,13 @@ describe('ProductsController', () => {
 
     const module: TestingModule = await Test.createTestingModule({
       controllers: [ProductsController],
-      providers: [{ provide: ProductsService, useValue: productsServiceMock }],
+      providers: [
+        { provide: ProductsService, useValue: productsServiceMock },
+        {
+          provide: ProductAiLandingService,
+          useValue: { regenerateLanding: jest.fn() },
+        },
+      ],
     })
       .overrideGuard(JwtAuthGuard)
       .useValue({ canActivate: jest.fn(() => true) })
@@ -46,6 +54,9 @@ describe('ProductsController', () => {
 
     controller = module.get<ProductsController>(ProductsController);
     productsService = module.get<ProductsService>(ProductsService);
+    productAiLandingService = module.get<ProductAiLandingService>(
+      ProductAiLandingService,
+    );
   });
 
   it('should be defined', () => {
@@ -292,6 +303,20 @@ describe('ProductsController', () => {
       id,
       variationId,
       dto,
+    );
+    expect(result).toEqual(expected);
+  });
+
+  it('should regenerate the AI landing of a product', async () => {
+    const expected = { productId: 'product-id', status: 'pending' } as any;
+    jest
+      .mocked(productAiLandingService.regenerateLanding)
+      .mockResolvedValue(expected);
+
+    const result = await controller.regenerateAiLanding('product-id');
+
+    expect(productAiLandingService.regenerateLanding).toHaveBeenCalledWith(
+      'product-id',
     );
     expect(result).toEqual(expected);
   });

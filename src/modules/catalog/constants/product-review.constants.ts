@@ -9,6 +9,12 @@ export const PRODUCT_REVIEW_PROS_CONS_MAX_LENGTH = 2000;
 /** Matches product_reviews.comment VARCHAR(5000). */
 export const PRODUCT_REVIEW_COMMENT_MAX_LENGTH = 5000;
 
+/** Matches product_reviews.ai_reason VARCHAR(500). */
+export const PRODUCT_REVIEW_AI_REASON_MAX_LENGTH = 500;
+
+/** Matches each item of product_reviews.ai_categories VARCHAR(50)[]. */
+export const PRODUCT_REVIEW_AI_CATEGORY_MAX_LENGTH = 50;
+
 /** Matches chk_product_reviews_rating. */
 export const PRODUCT_REVIEW_RATING_MIN = 1;
 export const PRODUCT_REVIEW_RATING_MAX = 5;

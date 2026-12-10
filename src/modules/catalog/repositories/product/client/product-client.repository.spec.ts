@@ -387,8 +387,10 @@ describe('ProductClientRepository', () => {
         shopId: 'shop-id',
         status: ProductStatus.ACTIVE,
       },
+      order: undefined,
       relations: {
         tags: true,
+        aiLanding: true,
         images: true,
         variations: {
           images: true,

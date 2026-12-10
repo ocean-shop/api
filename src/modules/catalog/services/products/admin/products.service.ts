@@ -45,6 +45,7 @@ import { ProductVariationRepository } from '../../../repositories/product-variat
 import { ShopRepository } from '../../../repositories/shop/shop.repository';
 import { TagRepository } from '../../../repositories/tag/tag.repository';
 import { ProductImagesCloudinaryService } from '../../cloudinary/product-images-cloudinary.service';
+import { ProductAiLandingService } from '../../product-ai-landing/product-ai-landing.service';
 
 @Injectable()
 export class ProductsService {
@@ -57,6 +58,7 @@ export class ProductsService {
     private readonly attributeRepository: AttributeRepository,
     private readonly productImagesCloudinaryService: ProductImagesCloudinaryService,
     private readonly cacheService: CacheService,
+    private readonly productAiLandingService: ProductAiLandingService,
   ) {}
 
   async listProducts(
@@ -164,7 +166,6 @@ export class ProductsService {
       name: dto.name,
       slug,
       description: dto.description ?? null,
-      landing: dto.landing ?? null,
       status: dto.status ?? ProductStatus.DRAFT,
       available: dto.available ?? true,
       isPopular: dto.isPopular ?? false,
@@ -176,11 +177,15 @@ export class ProductsService {
       metaDescription: dto.metaDescription ?? null,
       canonicalUrl: dto.canonicalUrl ?? null,
       noIndex: dto.noIndex ?? false,
+      useAiLanding: dto.useAiLanding ?? false,
     });
 
     try {
       const saved = await this.productRepository.save(product);
       await this.cacheService.invalidate(dto.shopId);
+      if (saved.useAiLanding) {
+        await this.productAiLandingService.requestGeneration(saved);
+      }
       return this.productRepository.findById(saved.id);
     } catch (error) {
       this.rethrowConstraintError(error);
@@ -189,6 +194,7 @@ export class ProductsService {
 
   async updateProduct(id: string, dto: UpdateProductDto): Promise<Product> {
     const product = await this.productRepository.findById(id);
+    const wasAiLandingOn = product.useAiLanding;
 
     const nextPrice =
       dto.price !== undefined ? dto.price : Number(product.price);
@@ -218,9 +224,6 @@ export class ProductsService {
     }
     if (dto.description !== undefined) {
       product.description = dto.description;
-    }
-    if (dto.landing !== undefined) {
-      product.landing = dto.landing;
     }
     if (dto.status !== undefined) {
       product.status = dto.status;
@@ -259,10 +262,18 @@ export class ProductsService {
     if (dto.noIndex !== undefined) {
       product.noIndex = dto.noIndex;
     }
+    if (dto.useAiLanding !== undefined) {
+      product.useAiLanding = dto.useAiLanding;
+    }
 
     try {
       await this.productRepository.save(product);
       await this.cacheService.invalidate(product.shopId);
+      // Only switching it on generates; edits to a product with a landing
+      // don't (the admin regenerates explicitly, AI calls cost money).
+      if (!wasAiLandingOn && product.useAiLanding) {
+        await this.productAiLandingService.requestGeneration(product);
+      }
       return this.productRepository.findById(id);
     } catch (error) {
       this.rethrowConstraintError(error);

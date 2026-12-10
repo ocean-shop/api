@@ -513,7 +513,7 @@ describe('ProductsClientService', () => {
     expect(
       productClientRepository.findActiveByShopIdAndId,
     ).toHaveBeenCalledWith('shop-id', 'product-id');
-    expect(result).toEqual(product);
+    expect(result).toEqual({ ...product, aiLanding: null });
   });
 
   it('should reject a product that is missing, draft or of another shop', async () => {

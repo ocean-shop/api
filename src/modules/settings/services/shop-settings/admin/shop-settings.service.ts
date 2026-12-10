@@ -52,6 +52,10 @@ export class ShopSettingsService {
       settings.useCoupons = dto.useCoupons;
     }
 
+    if (dto.useAiReviewModeration !== undefined) {
+      settings.useAiReviewModeration = dto.useAiReviewModeration;
+    }
+
     if (dto.colorScheme) {
       settings.colorScheme = mergeColorScheme(
         settings.colorScheme ?? {},

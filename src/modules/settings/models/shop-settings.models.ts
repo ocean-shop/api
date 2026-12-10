@@ -21,6 +21,7 @@ export type ShopSettingsResponse = {
   useAutomaticPayment: boolean;
   useOneClickPurchase: boolean;
   useCoupons: boolean;
+  useAiReviewModeration: boolean;
   colorScheme: ColorScheme;
   updatedAt: Date;
 };

@@ -1,8 +1,12 @@
 import { NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
+import { IsNull } from 'typeorm';
 import { PRODUCT_REVIEW_MESSAGES } from '../../../constants/product-review-messages.constants';
-import { ProductReviewStatus } from '../../../entities/enums/product-review.enum';
+import {
+  ProductReviewAiVerdict,
+  ProductReviewStatus,
+} from '../../../entities/enums/product-review.enum';
 import { ProductReview } from '../../../entities/product-review.entity';
 import { ProductReviewRepository } from './product-review.repository';
 
@@ -27,6 +31,7 @@ describe('ProductReviewRepository', () => {
       createQueryBuilder: jest.fn().mockReturnValue(queryBuilder),
       findOne: jest.fn(),
       save: jest.fn(),
+      update: jest.fn(),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -146,6 +151,62 @@ describe('ProductReviewRepository', () => {
 
       expect(typeOrmRepository.save).toHaveBeenCalledWith(review);
       expect(result).toBe(review);
+    });
+  });
+
+  describe('findPendingUnmoderatedById', () => {
+    it('should look up a pending review without an AI verdict', async () => {
+      const review = { id: 'review-1' } as ProductReview;
+      typeOrmRepository.findOne.mockResolvedValue(review);
+
+      const result = await repository.findPendingUnmoderatedById('review-1');
+
+      expect(result).toBe(review);
+      expect(typeOrmRepository.findOne).toHaveBeenCalledWith({
+        where: {
+          id: 'review-1',
+          status: ProductReviewStatus.PENDING,
+          aiModeratedAt: IsNull(),
+        },
+      });
+    });
+  });
+
+  describe('applyModeration', () => {
+    const update = {
+      aiVerdict: ProductReviewAiVerdict.APPROVE,
+      aiReason: 'Звичайний відгук',
+      aiCategories: [],
+      aiModeratedAt: new Date('2026-12-08T10:00:00Z'),
+      status: ProductReviewStatus.APPROVED,
+    };
+
+    it('should update only a still pending review', async () => {
+      typeOrmRepository.update.mockResolvedValue({ affected: 1 });
+
+      const result = await repository.applyModeration('review-1', update);
+
+      expect(result).toBe(true);
+      expect(typeOrmRepository.update).toHaveBeenCalledWith(
+        { id: 'review-1', status: ProductReviewStatus.PENDING },
+        update,
+      );
+    });
+
+    it('should return false when the review is no longer pending', async () => {
+      typeOrmRepository.update.mockResolvedValue({ affected: 0 });
+
+      await expect(
+        repository.applyModeration('review-1', update),
+      ).resolves.toBe(false);
+    });
+
+    it('should return false when the driver reports no affected count', async () => {
+      typeOrmRepository.update.mockResolvedValue({});
+
+      await expect(
+        repository.applyModeration('review-1', update),
+      ).resolves.toBe(false);
     });
   });
 });

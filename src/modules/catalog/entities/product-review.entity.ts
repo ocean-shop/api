@@ -8,7 +8,14 @@ import {
   UpdateDateColumn,
 } from 'typeorm';
 import { User } from '../../user/entities/user.entity';
-import { ProductReviewStatus } from './enums/product-review.enum';
+import {
+  PRODUCT_REVIEW_AI_CATEGORY_MAX_LENGTH,
+  PRODUCT_REVIEW_AI_REASON_MAX_LENGTH,
+} from '../constants/product-review.constants';
+import {
+  ProductReviewAiVerdict,
+  ProductReviewStatus,
+} from './enums/product-review.enum';
 import { Product } from './product.entity';
 import { Shop } from './shop.entity';
 
@@ -59,6 +66,37 @@ export class ProductReview {
   /** How many shoppers marked the review as useful. */
   @Column({ type: 'int', name: 'is_useful', default: 0 })
   isUseful: number;
+
+  /** AI moderator's suggestion; null until the review has been moderated. */
+  @Column({
+    type: 'enum',
+    enum: ProductReviewAiVerdict,
+    enumName: 'product_review_ai_verdict',
+    name: 'ai_verdict',
+    nullable: true,
+  })
+  aiVerdict: ProductReviewAiVerdict | null;
+
+  @Column({
+    type: 'varchar',
+    length: PRODUCT_REVIEW_AI_REASON_MAX_LENGTH,
+    name: 'ai_reason',
+    nullable: true,
+  })
+  aiReason: string | null;
+
+  /** Policy categories the AI flagged (e.g. spam, insult); empty when clean. */
+  @Column({
+    type: 'varchar',
+    length: PRODUCT_REVIEW_AI_CATEGORY_MAX_LENGTH,
+    array: true,
+    name: 'ai_categories',
+    default: () => "'{}'",
+  })
+  aiCategories: string[];
+
+  @Column({ type: 'timestamptz', name: 'ai_moderated_at', nullable: true })
+  aiModeratedAt: Date | null;
 
   @CreateDateColumn({ type: 'timestamptz', name: 'created_at' })
   createdAt: Date;

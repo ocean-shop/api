@@ -2,9 +2,11 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { EventEmitterModule } from '@nestjs/event-emitter';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { AiModule } from './core/ai/ai.module';
 import { CacheModule } from './core/cache/cache.module';
 import { MailModule } from './core/mail/mail.module';
 import { QueueModule } from './core/queue/queue.module';
+import { AiUsageModule } from './modules/ai-usage/ai-usage.module';
 import { CatalogModule } from './modules/catalog/catalog.module';
 import { FinanceModule } from './modules/finance/finance.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
@@ -37,6 +39,8 @@ import { UserModule } from './modules/user/user.module';
     CacheModule.register(),
     MailModule,
     QueueModule.register(),
+    AiModule,
+    AiUsageModule,
     CatalogModule,
     FinanceModule,
     NotificationsModule,

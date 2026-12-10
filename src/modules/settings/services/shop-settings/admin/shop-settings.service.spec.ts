@@ -18,6 +18,7 @@ const buildSettings = (overrides: Partial<ShopSettings> = {}): ShopSettings =>
     useAutomaticPayment: false,
     useOneClickPurchase: false,
     useCoupons: false,
+    useAiReviewModeration: false,
     colorScheme: {},
     createdAt: new Date('2026-11-18T10:00:00.000Z'),
     updatedAt: new Date('2026-11-18T10:00:00.000Z'),
@@ -136,6 +137,7 @@ describe('ShopSettingsService', () => {
         useAutomaticPayment: true,
         useOneClickPurchase: true,
         useCoupons: true,
+        useAiReviewModeration: true,
         colorScheme: { accent: null, foreground: '#ABCDEF' },
       });
 
@@ -146,6 +148,7 @@ describe('ShopSettingsService', () => {
           useAutomaticPayment: true,
           useOneClickPurchase: true,
           useCoupons: true,
+          useAiReviewModeration: true,
           colorScheme: { muted: '#222222', foreground: '#abcdef' },
         }),
       );

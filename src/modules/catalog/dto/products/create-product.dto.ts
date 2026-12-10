@@ -53,10 +53,13 @@ export class CreateProductDto {
   @IsString()
   readonly description?: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({
+    description:
+      'Show an AI-generated landing on the storefront. When true, a generation starts after create.',
+  })
   @IsOptional()
-  @IsString()
-  readonly landing?: string;
+  @IsBoolean()
+  readonly useAiLanding?: boolean;
 
   @ApiPropertyOptional({ enum: ProductStatus })
   @IsOptional()
