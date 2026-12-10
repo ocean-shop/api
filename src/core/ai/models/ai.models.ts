@@ -47,12 +47,3 @@ export type AiTextResult = {
 };
 
 export type AiStructuredResult<T> = Omit<AiTextResult, 'text'> & { data: T };
-
-export type EmbeddingInputType = 'document' | 'query';
-
-export type EmbeddingResult = {
-  /** One vector per input, in input order. */
-  embeddings: number[][];
-  model: string;
-  totalTokens: number;
-};

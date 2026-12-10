@@ -1,5 +1,5 @@
 /**
- * Claude models by role. FAST serves high-volume calls (moderation, search,
+ * Claude models by role. FAST serves high-volume calls (moderation,
  * assistant); SMART serves rare calls where quality matters (landings).
  */
 export const AI_MODELS = {
@@ -33,30 +33,14 @@ export const AI_DEFAULT_EFFORT = 'low';
 /** Domain event emitted after every billed AI call (see AiUsageEvent). */
 export const AI_USAGE_EVENT = 'ai.usage';
 
-/** Voyage AI embeddings API (Anthropic's recommended embeddings partner). */
-export const VOYAGE_API_URL = 'https://api.voyageai.com/v1/embeddings';
-export const VOYAGE_EMBEDDING_MODEL = 'voyage-4';
-
-/** Vector size requested from Voyage; product_embeddings.embedding matches it. */
-export const AI_EMBEDDING_DIMENSIONS = 1024;
-
-/** Inputs per Voyage request; larger lists are split into several requests. */
-export const VOYAGE_MAX_BATCH_SIZE = 128;
-
-export const VOYAGE_REQUEST_TIMEOUT_MS = 30_000;
-
 /** Env switch: AI is on when a key is set, unless this is "false". */
 export const AI_ENABLED_ENV = 'AI_ENABLED';
 export const ANTHROPIC_API_KEY_ENV = 'ANTHROPIC_API_KEY';
-export const VOYAGE_API_KEY_ENV = 'VOYAGE_API_KEY';
 
 /** Internal error messages (logged, never shown to shoppers). */
 export const AI_ERROR_MESSAGES = {
   ANTHROPIC_UNAVAILABLE: 'Anthropic is not configured (ANTHROPIC_API_KEY)',
-  VOYAGE_UNAVAILABLE: 'Voyage is not configured (VOYAGE_API_KEY)',
   REFUSED: 'The model declined the request',
   INCOMPLETE: 'The model response is incomplete',
   INVALID_OUTPUT: 'The model output does not match the expected format',
-  VOYAGE_REQUEST_FAILED: 'Voyage embeddings request failed',
-  VOYAGE_INVALID_RESPONSE: 'Voyage embeddings response has an unexpected shape',
 } as const;

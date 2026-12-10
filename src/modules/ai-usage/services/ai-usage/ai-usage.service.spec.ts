@@ -32,8 +32,8 @@ describe('AiUsageService', () => {
   it('should store the usage of an AI call', async () => {
     const event = {
       shopId: null,
-      feature: 'smart_search' as const,
-      model: 'voyage-4',
+      feature: 'review_moderation' as const,
+      model: 'claude-haiku-5-5',
       inputTokens: 12,
       outputTokens: 0,
       cacheReadTokens: 0,

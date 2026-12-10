@@ -9,7 +9,6 @@ import {
   ANTHROPIC_CLIENT,
 } from './constants/ai.constants';
 import { AnthropicService } from './services/anthropic/anthropic.service';
-import { EmbeddingsService } from './services/embeddings/embeddings.service';
 
 /**
  * Null when AI is off or no key is set: the app still starts, and
@@ -37,7 +36,7 @@ const anthropicClientProvider: Provider = {
 
 @Global()
 @Module({
-  providers: [anthropicClientProvider, AnthropicService, EmbeddingsService],
-  exports: [AnthropicService, EmbeddingsService],
+  providers: [anthropicClientProvider, AnthropicService],
+  exports: [AnthropicService],
 })
 export class AiModule {}

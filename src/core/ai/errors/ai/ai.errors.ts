@@ -2,7 +2,7 @@ import { AI_ERROR_MESSAGES } from '../../constants/ai.constants';
 
 /**
  * AI errors are plain Errors, not HTTP exceptions: each feature decides how to
- * degrade (e.g. a review stays pending, search falls back to keywords).
+ * degrade (e.g. a review stays pending).
  */
 export class AiUnavailableError extends Error {
   constructor(message: string = AI_ERROR_MESSAGES.ANTHROPIC_UNAVAILABLE) {

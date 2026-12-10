@@ -1,8 +1,6 @@
 /** Features that call an AI provider; stored in ai_usage_logs.feature. */
 export const AI_FEATURES = [
   'review_moderation',
-  'product_embedding',
-  'smart_search',
   'product_landing',
   'assistant',
 ] as const;
