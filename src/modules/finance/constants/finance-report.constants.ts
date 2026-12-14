@@ -4,6 +4,13 @@ export const FINANCE_REPORT_TIME_ZONE = 'Europe/Kyiv';
 /** Plain calendar date accepted by report filters, e.g. `2026-11-01`. */
 export const REPORT_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
+/** Swagger `@ApiQuery` docs shared by every finance report endpoint: required shop and optional date range. */
+export const PERIOD_QUERY_DOCS = [
+  { name: 'shopId', required: true, type: String, format: 'uuid' },
+  { name: 'from', required: false, type: String, example: '2026-11-01' },
+  { name: 'to', required: false, type: String, example: '2026-11-30' },
+] as const;
+
 export const REPORT_PERIOD_LIMITS = {
   /** Period used when neither `from` nor `to` is given. */
   DEFAULT_DAYS: 30,
