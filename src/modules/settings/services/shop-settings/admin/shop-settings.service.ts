@@ -2,6 +2,9 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { CacheService } from '../../../../../core/cache/cache.service';
 import { POSTGRES_ERROR_CODES } from '../../../../../core/db/constants/postgres-error.constants';
 import { matchesQueryFailedError } from '../../../../../core/db/helpers/query-failed-error/query-failed-error.helpers';
+import { CLOUDINARY_SHOP_LOGOS_FOLDER } from '../../../../catalog/constants/cloudinary.constants';
+import { ProductImagesCloudinaryService } from '../../../../catalog/services/cloudinary/product-images-cloudinary.service';
+import { isImageDataUri } from '../../../helpers/image-source/image-source.helpers';
 import { SHOP_SETTINGS_CONSTRAINTS } from '../../../constants/shop-settings-constraint.constants';
 import { SHOP_SETTINGS_MESSAGES } from '../../../constants/shop-settings-messages.constants';
 import { UpdateShopSettingsDto } from '../../../dto/shop-settings/update-shop-settings.dto';
@@ -18,6 +21,7 @@ export class ShopSettingsService {
   constructor(
     private readonly shopSettingsRepository: ShopSettingsRepository,
     private readonly cacheService: CacheService,
+    private readonly productImagesCloudinaryService: ProductImagesCloudinaryService,
   ) {}
 
   async getShopSettings(shopId: string): Promise<ShopSettingsResponse> {
@@ -63,10 +67,30 @@ export class ShopSettingsService {
       );
     }
 
+    if (dto.logo !== undefined) {
+      settings.logoUrl = await this.resolveLogoUrl(dto.logo);
+    }
+
     const saved = await this.shopSettingsRepository.save(settings);
     await this.cacheService.invalidate(shopId);
 
     return toShopSettingsResponse(saved);
+  }
+
+  /** Data URIs are uploaded to Cloudinary; plain URLs are stored as-is. */
+  private async resolveLogoUrl(logo: string | null): Promise<string | null> {
+    if (logo === null) {
+      return null;
+    }
+
+    if (!isImageDataUri(logo)) {
+      return logo;
+    }
+
+    return this.productImagesCloudinaryService.uploadBase64Image(
+      logo,
+      CLOUDINARY_SHOP_LOGOS_FOLDER,
+    );
   }
 
   /**

@@ -6,4 +6,6 @@ export const CLOUDINARY_CONFIG_KEYS = {
 } as const;
 
 export const CLOUDINARY_DEFAULT_PRODUCTS_FOLDER = 'shop';
+/** Shop logos get their own folder so they stay apart from product images; no new env var. */
+export const CLOUDINARY_SHOP_LOGOS_FOLDER = 'shop-logos';
 export const CLOUDINARY_RESOURCE_TYPE = 'auto';

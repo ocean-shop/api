@@ -70,5 +70,6 @@ export const toShopSettingsResponse = (
   useCoupons: settings.useCoupons,
   useAiReviewModeration: settings.useAiReviewModeration,
   colorScheme: resolveColorScheme(settings.colorScheme ?? {}),
+  logoUrl: settings.logoUrl ?? null,
   updatedAt: settings.updatedAt,
 });

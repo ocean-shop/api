@@ -2,6 +2,7 @@ import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Test, TestingModule } from '@nestjs/testing';
 import { v2 as cloudinary } from 'cloudinary';
+import { CLOUDINARY_SHOP_LOGOS_FOLDER } from '../../constants/cloudinary.constants';
 import { IMAGE_MESSAGES } from '../../constants/image-messages.constants';
 import { ProductImagesCloudinaryService } from './product-images-cloudinary.service';
 
@@ -72,6 +73,21 @@ describe('ProductImagesCloudinaryService', () => {
       resource_type: 'auto',
       folder: 'shop',
     });
+  });
+
+  it('should upload to an explicit folder instead of the configured one', async () => {
+    upload.mockResolvedValue({ secure_url: SECURE_URL });
+
+    const result = await service.uploadBase64Image(
+      IMAGE,
+      CLOUDINARY_SHOP_LOGOS_FOLDER,
+    );
+
+    expect(upload).toHaveBeenCalledWith(IMAGE, {
+      resource_type: 'auto',
+      folder: CLOUDINARY_SHOP_LOGOS_FOLDER,
+    });
+    expect(result).toBe(SECURE_URL);
   });
 
   it('should reject a response without a secure URL', async () => {

@@ -23,5 +23,6 @@ export type ShopSettingsResponse = {
   useCoupons: boolean;
   useAiReviewModeration: boolean;
   colorScheme: ColorScheme;
+  logoUrl: string | null;
   updatedAt: Date;
 };
