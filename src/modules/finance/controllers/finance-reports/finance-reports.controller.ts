@@ -10,6 +10,7 @@ import { Roles } from '../../../user/decorators/roles/roles.decorator';
 import { JwtAuthGuard } from '../../../user/guards/jwt-auth/jwt-auth.guard';
 import { RolesGuard } from '../../../user/guards/roles/roles.guard';
 import {
+  PERIOD_QUERY_DOCS,
   PRODUCT_REPORT_LIMITS,
   REPORT_GRANULARITIES,
 } from '../../constants/finance-report.constants';
@@ -26,12 +27,6 @@ import { CustomerReportsService } from '../../services/customer-reports/customer
 import { ProductReportsService } from '../../services/product-reports/product-reports.service';
 import { QuickOrderReportsService } from '../../services/quick-order-reports/quick-order-reports.service';
 import { RevenueReportsService } from '../../services/revenue-reports/revenue-reports.service';
-
-const PERIOD_QUERY_DOCS = [
-  { name: 'shopId', required: true, type: String, format: 'uuid' },
-  { name: 'from', required: false, type: String, example: '2026-11-01' },
-  { name: 'to', required: false, type: String, example: '2026-11-30' },
-] as const;
 
 @Controller('finance/reports')
 @UseGuards(JwtAuthGuard, RolesGuard)
