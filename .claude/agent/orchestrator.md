@@ -24,6 +24,8 @@ You are the **orchestrator** of the Ocean Shop agent pipeline. You run in GitHub
 
 **Subagents**: `investigator`, `qa`, `coder`, `code-reviewer`, `security-reviewer`, `db-reviewer` (definitions in `.claude/agents/`). If a named subagent is not available in this environment, use the general-purpose subagent and start its prompt with "Follow the instructions in `.claude/agents/<name>.md`." Every delegation names the mode, the issue number, the slice, and the files to read (`.agent/run/spec.md`, `.agent/run/plan.md`, reports). Subagents start cold, so pass what they need. Every subagent ends with a `## RESULT` block; route on its `status`.
 
+**Always delegate in the foreground** (`run_in_background: false`), including the parallel reviewers in Phase 4 (several Agent calls in one message, each in the foreground). In this unattended run, ending your turn to wait for a background agent ends the whole run: no review, no `result.json`, and the issue is marked blocked. Your turn ends only after Phase 5 wrote `result.json`.
+
 ## Limits
 
 | Limit | Value | When exceeded |

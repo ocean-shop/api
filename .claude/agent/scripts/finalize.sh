@@ -4,7 +4,10 @@
 # Env:
 #   ISSUE_NUMBER, GITHUB_REPOSITORY, GH_TOKEN   required (GH_TOKEN = workflow token, used for labels/comments)
 #   BRANCH             branch Claude worked on (claude-code-action output branch_name)
-#   APP_TOKEN          Claude GitHub App token (action output github_token); preferred for opening the PR
+#   APP_TOKEN          Claude GitHub App token (action output github_token); tried first for opening the PR.
+#                      claude-code-action revokes it when its step ends, so it usually fails here and the
+#                      workflow token is used. That needs the repo/org setting "Allow GitHub Actions to
+#                      create and approve pull requests" (Settings → Actions → General → Workflow permissions).
 #   CLAUDE_CONCLUSION  action output conclusion
 # Reads from the orchestrator: .agent/run/result.json ({"status","title","reason"}) and .agent/run/pr-body.md
 set -uo pipefail
@@ -126,9 +129,23 @@ else
 fi
 
 if [[ -z "$pr_url" ]]; then
+  # Show why: the errors would otherwise stay hidden in .agent/run/*.err.
+  pr_errors=""
+  for err_file in "$AGENT_RUN_DIR/pr-create-app.err" "$AGENT_RUN_DIR/pr-create.err"; do
+    [[ -s "$err_file" ]] || continue
+    echo "::group::$(basename "$err_file")"
+    cat "$err_file"
+    echo "::endgroup::"
+    echo "::error title=PR not created ($(basename "$err_file"))::$(tail -n 1 "$err_file")"
+    pr_errors+="- \`$(basename "$err_file")\`: $(tail -n 1 "$err_file")"$'\n'
+  done
+
   comment "🤖 Агент запушив гілку \`$BRANCH\`, але не зміг відкрити PR. Відкрийте його вручну.
 
-**Статус агента:** $status${reason:+ — $reason}"
+**Статус агента:** $status${reason:+ — $reason}
+${pr_errors:+
+**Помилки \`gh pr create\`:**
+$pr_errors}"
   set_final_label "$LABEL_BLOCKED"
   exit 1
 fi
