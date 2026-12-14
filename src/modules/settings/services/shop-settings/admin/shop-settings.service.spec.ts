@@ -20,6 +20,7 @@ const buildSettings = (overrides: Partial<ShopSettings> = {}): ShopSettings =>
     useCoupons: false,
     useAiReviewModeration: false,
     colorScheme: {},
+    logoUrl: null,
     createdAt: new Date('2026-11-18T10:00:00.000Z'),
     updatedAt: new Date('2026-11-18T10:00:00.000Z'),
     ...overrides,
@@ -83,6 +84,28 @@ describe('ShopSettingsService', () => {
         accent: '#123456',
       });
       expect(shopSettingsRepository.createDefault).not.toHaveBeenCalled();
+    });
+
+    it('should include the stored logoUrl in the response', async () => {
+      jest
+        .mocked(shopSettingsRepository.findByShopId)
+        .mockResolvedValue(
+          buildSettings({ logoUrl: 'https://cdn.example.com/logo.png' }),
+        );
+
+      const result = await service.getShopSettings(SHOP_ID);
+
+      expect(result.logoUrl).toBe('https://cdn.example.com/logo.png');
+    });
+
+    it('should return a null logoUrl when no logo is set', async () => {
+      jest
+        .mocked(shopSettingsRepository.findByShopId)
+        .mockResolvedValue(buildSettings());
+
+      const result = await service.getShopSettings(SHOP_ID);
+
+      expect(result.logoUrl).toBeNull();
     });
 
     it('should create default settings on first access', async () => {

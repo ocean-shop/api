@@ -49,6 +49,9 @@ export class ShopSettings {
   })
   colorScheme: ColorSchemeOverrides;
 
+  @Column({ type: 'varchar', length: 1000, name: 'logo_url', nullable: true })
+  logoUrl: string | null;
+
   @CreateDateColumn({ type: 'timestamptz', name: 'created_at' })
   createdAt: Date;
 

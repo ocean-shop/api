@@ -37,7 +37,10 @@ describe('ShopSettingsController', () => {
   });
 
   it('should get shop settings', async () => {
-    const response = { shopId: SHOP_ID } as any;
+    const response = {
+      shopId: SHOP_ID,
+      logoUrl: 'https://cdn.example.com/logo.png',
+    } as any;
     jest
       .mocked(shopSettingsService.getShopSettings)
       .mockResolvedValue(response);
@@ -48,7 +51,11 @@ describe('ShopSettingsController', () => {
 
   it('should update shop settings', async () => {
     const dto = { useUkrposhta: true, colorScheme: { accent: '#123456' } };
-    const response = { shopId: SHOP_ID, useUkrposhta: true } as any;
+    const response = {
+      shopId: SHOP_ID,
+      useUkrposhta: true,
+      logoUrl: null,
+    } as any;
     jest
       .mocked(shopSettingsService.updateShopSettings)
       .mockResolvedValue(response);

@@ -34,7 +34,10 @@ describe('ShopSettingsClientController', () => {
   });
 
   it('should get storefront shop settings', async () => {
-    const response = { shopId: SHOP_ID } as any;
+    const response = {
+      shopId: SHOP_ID,
+      logoUrl: 'https://cdn.example.com/logo.png',
+    } as any;
     jest
       .mocked(shopSettingsClientService.getShopSettings)
       .mockResolvedValue(response);

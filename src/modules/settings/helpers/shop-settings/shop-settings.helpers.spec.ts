@@ -70,6 +70,7 @@ describe('shop-settings helpers', () => {
         useCoupons: true,
         useAiReviewModeration: true,
         colorScheme: { accent: '#123456' },
+        logoUrl: 'https://cdn.example.com/logo.png',
         createdAt: updatedAt,
         updatedAt,
       } as ShopSettings;
@@ -83,8 +84,21 @@ describe('shop-settings helpers', () => {
         useCoupons: true,
         useAiReviewModeration: true,
         colorScheme: { ...DEFAULT_COLOR_SCHEME, accent: '#123456' },
+        logoUrl: 'https://cdn.example.com/logo.png',
         updatedAt,
       });
+    });
+
+    it('should return a null logoUrl when the logo is null', () => {
+      const settings = { shopId: 'shop-1', logoUrl: null } as ShopSettings;
+
+      expect(toShopSettingsResponse(settings).logoUrl).toBeNull();
+    });
+
+    it('should return a null logoUrl when the logo is undefined', () => {
+      const settings = { shopId: 'shop-1' } as ShopSettings;
+
+      expect(toShopSettingsResponse(settings).logoUrl).toBeNull();
     });
 
     it('should fall back to defaults when the color scheme is missing', () => {

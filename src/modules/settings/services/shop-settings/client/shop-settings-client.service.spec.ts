@@ -45,6 +45,7 @@ describe('ShopSettingsClientService', () => {
       useAutomaticPayment: false,
       useOneClickPurchase: true,
       colorScheme: { ...DEFAULT_COLOR_SCHEME },
+      logoUrl: 'https://cdn.example.com/logo.png',
       updatedAt: new Date('2026-11-18T10:00:00.000Z'),
     };
     jest
