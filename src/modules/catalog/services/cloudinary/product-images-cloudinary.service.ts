@@ -12,7 +12,7 @@ import { IMAGE_MESSAGES } from '../../constants/image-messages.constants';
 export class ProductImagesCloudinaryService {
   constructor(private readonly configService: ConfigService) {}
 
-  async uploadBase64Image(image: string): Promise<string> {
+  async uploadBase64Image(image: string, folder?: string): Promise<string> {
     this.ensureConfigured();
     const normalizedImage = image.trim();
 
@@ -20,9 +20,11 @@ export class ProductImagesCloudinaryService {
       const response = await cloudinary.uploader.upload(normalizedImage, {
         resource_type: CLOUDINARY_RESOURCE_TYPE,
         folder:
-          this.configService.get<string>(
+          folder ??
+          (this.configService.get<string>(
             CLOUDINARY_CONFIG_KEYS.PRODUCTS_FOLDER,
-          ) || CLOUDINARY_DEFAULT_PRODUCTS_FOLDER,
+          ) ||
+            CLOUDINARY_DEFAULT_PRODUCTS_FOLDER),
       });
 
       return this.toSecureUrl(response);

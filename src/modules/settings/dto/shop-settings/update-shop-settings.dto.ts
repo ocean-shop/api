@@ -2,10 +2,16 @@ import { Type } from 'class-transformer';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsBoolean,
+  IsNotEmpty,
   IsObject,
   IsOptional,
+  IsString,
+  MaxLength,
+  Validate,
   ValidateNested,
 } from 'class-validator';
+import { IMAGE_MAX_LENGTH } from '../../../catalog/constants/product-image.constants';
+import { ImageSourceConstraint } from '../../validators/image-source/image-source.validator';
 import { UpdateColorSchemeDto } from './update-color-scheme.dto';
 
 export class UpdateShopSettingsDto {
@@ -52,4 +58,19 @@ export class UpdateShopSettingsDto {
   @ValidateNested()
   @Type(() => UpdateColorSchemeDto)
   readonly colorScheme?: UpdateColorSchemeDto;
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    maxLength: IMAGE_MAX_LENGTH,
+    description:
+      'Shop logo: http(s) URL or base64 image data URI (uploaded to Cloudinary). `null` removes the logo, omitting the field leaves it unchanged.',
+    example: 'https://cdn.example.com/logo.png',
+  })
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(IMAGE_MAX_LENGTH)
+  @Validate(ImageSourceConstraint)
+  readonly logo?: string | null;
 }

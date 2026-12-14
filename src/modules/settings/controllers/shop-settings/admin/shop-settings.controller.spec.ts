@@ -68,4 +68,23 @@ describe('ShopSettingsController', () => {
       dto,
     );
   });
+
+  it('should forward the logo to the service', async () => {
+    const dto = { logo: 'data:image/png;base64,AAAA' };
+    const response = {
+      shopId: SHOP_ID,
+      logoUrl: 'https://res.cloudinary.com/demo/shop-logos/1.png',
+    } as any;
+    jest
+      .mocked(shopSettingsService.updateShopSettings)
+      .mockResolvedValue(response);
+
+    await expect(controller.updateShopSettings(SHOP_ID, dto)).resolves.toBe(
+      response,
+    );
+    expect(shopSettingsService.updateShopSettings).toHaveBeenCalledWith(
+      SHOP_ID,
+      dto,
+    );
+  });
 });

@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { ProductImagesCloudinaryService } from '../catalog/services/cloudinary/product-images-cloudinary.service';
 import { JwtAuthGuard } from '../user/guards/jwt-auth/jwt-auth.guard';
 import { RolesGuard } from '../user/guards/roles/roles.guard';
 import { CacheSettingsController } from './controllers/cache/cache-settings.controller';
@@ -23,6 +24,8 @@ import { ShopSettingsClientService } from './services/shop-settings/client/shop-
     ShopSettingsService,
     ShopSettingsClientService,
     ShopSettingsRepository,
+    // Stateless; provided here instead of importing CatalogModule (cycle).
+    ProductImagesCloudinaryService,
     JwtAuthGuard,
     RolesGuard,
   ],
