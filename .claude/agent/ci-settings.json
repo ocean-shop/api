@@ -1,0 +1,51 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Edit(./.env)",
+      "Write(./.env)",
+      "Edit(./.github/**)",
+      "Write(./.github/**)",
+      "Edit(./.claude/**)",
+      "Write(./.claude/**)",
+      "Edit(./railway.json)",
+      "Write(./railway.json)",
+      "Edit(./package.json)",
+      "Write(./package.json)",
+      "Edit(./package-lock.json)",
+      "Write(./package-lock.json)",
+      "Edit(./dist/**)",
+      "Write(./dist/**)",
+      "Edit(./coverage/**)",
+      "Write(./coverage/**)",
+      "Edit(./node_modules/**)",
+      "Write(./node_modules/**)",
+      "Bash(npm install:*)",
+      "Bash(npm i:*)",
+      "Bash(npm uninstall:*)",
+      "Bash(npm update:*)",
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "Bash(git reset --hard:*)",
+      "Bash(git rebase:*)",
+      "Bash(git checkout:*)",
+      "Bash(git switch:*)",
+      "Bash(curl:*)",
+      "Bash(wget:*)",
+      "Bash(gh:*)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/agent/scripts/hooks/format-on-edit.mjs\""
+          }
+        ]
+      }
+    ]
+  }
+}
