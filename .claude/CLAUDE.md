@@ -85,3 +85,7 @@ Step-by-step workflows in `.claude/skills/` (invoke with `/<name>` or let Claude
 | --- | --- |
 | `add-endpoint` | new route or CRUD resource: DTO → repository → service → controller → specs → module → CI |
 | `add-migration` | schema change: entity + new migration with correct timestamp, real `down()`, run/revert/run check |
+
+## Agent pipeline (GitHub)
+
+Labelling an issue `agent` runs `.github/workflows/claude.yml`: an unattended orchestrator (playbook `.claude/agent/orchestrator.md`) delegates to the subagents in `.claude/agents/` (investigator → qa test-first → coder → reviewers), checks every step with the scripts in `.claude/agent/scripts/` (diff guard, CI gate, reviewer classifier) and ends with a PR opened by `finalize.sh`. `@claude` in a PR comment runs fix mode. Run state lives in `.agent/run/` (gitignored). CI-only permissions and hooks: `.claude/agent/ci-settings.json`.
