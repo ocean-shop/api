@@ -2,8 +2,8 @@
 # Shared helpers for the agent pipeline scripts. Source this file, don't execute it.
 
 AGENT_RUN_DIR="${AGENT_RUN_DIR:-.agent/run}"
-AGENT_BASE_REF="${AGENT_BASE_REF:-origin/main}"
-AGENT_BASE_BRANCH="${AGENT_BASE_BRANCH:-main}"
+AGENT_BASE_REF="${AGENT_BASE_REF:-origin/develop}"
+AGENT_BASE_BRANCH="${AGENT_BASE_BRANCH:-develop}"
 
 LABEL_TRIGGER="agent"
 LABEL_IN_PROGRESS="agent:in-progress"

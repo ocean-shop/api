@@ -3,7 +3,7 @@
 #
 # Usage:
 #   diff-guard.sh [--scope any|spec-only|no-spec] [--stage] [--revert-on-fail]
-#   diff-guard.sh --range origin/main...origin/<branch>
+#   diff-guard.sh --range origin/develop...origin/<branch>
 #
 #   --scope spec-only   unstaged changes must all be *.spec.ts (after qa)
 #   --scope no-spec     unstaged changes must not touch *.spec.ts (after coder)
