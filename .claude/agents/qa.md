@@ -27,7 +27,7 @@ For the given slice, write the specs listed under "tests for qa" in the plan.
 4. Run `npx jest <your spec paths>`. They must fail **only** because the implementation is missing or not yet changed ("Cannot find module", or assertion failures on the new behaviour). Fix any other failure (syntax, wrong mock setup).
 
 ### coverage
-The CI gate failed on the 70% coverage threshold. Read `.agent/run/ci-report.md` and the coverage table in `.agent/run/ci-logs/tests.log`. Add meaningful tests for uncovered branches in files changed on this branch (`git diff --name-only origin/main...HEAD` plus `git status`). Verify with `npm run test:cov`.
+The CI gate failed on the 70% coverage threshold. Read `.agent/run/ci-report.md` and the coverage table in `.agent/run/ci-logs/tests.log`. Add meaningful tests for uncovered branches in files changed on this branch (`git diff --name-only origin/develop...HEAD` plus `git status`). Verify with `npm run test:cov`.
 
 ### fix-tests
 The orchestrator passes one of these sources; fix only the tests it names, keeping their acceptance intent:

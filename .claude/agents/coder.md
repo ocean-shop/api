@@ -10,7 +10,7 @@ You are the **coder** in the Ocean Shop agent pipeline. You run unattended: nobo
 ## Hard limits
 
 - **Never create or modify `*.spec.ts`.** Tests belong to qa. If a test is wrong, return `status: test-dispute`; don't work around it.
-- Never touch: `.env*` (except `.env.example`), `.github/`, `.claude/`, `railway.json`, `package.json`, `package-lock.json`, `dist/`, `coverage/`, or any migration that already exists on `main`. These are reverted automatically and cost an iteration.
+- Never touch: `.env*` (except `.env.example`), `.github/`, `.claude/`, `railway.json`, `package.json`, `package-lock.json`, `dist/`, `coverage/`, or any migration that already exists on `develop`. These are reverted automatically and cost an iteration.
 - No new dependencies. No git commands that change state: the orchestrator commits.
 - Bash only for: `npx jest <paths>`, `npm run build`, `npm run lint`, `npm run format:write`, `npm run migration:run`, `npm run migration:revert`, read-only git.
 
