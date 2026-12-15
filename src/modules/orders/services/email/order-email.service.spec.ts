@@ -1,6 +1,7 @@
 import { ConfigService } from '@nestjs/config';
 import { Test, TestingModule } from '@nestjs/testing';
 import { MailService } from '../../../../core/mail/mail.service';
+import { EmailContentsService } from '../../../content/services/email-contents/email-contents.service';
 import {
   OrderPaymentMethod,
   OrderPaymentStatus,
@@ -14,6 +15,20 @@ describe('OrderEmailService', () => {
   let mailService: any;
   let orderClientRepository: any;
   let configService: { get: jest.Mock };
+  let emailContentsService: { getEmailContent: jest.Mock };
+
+  const SHOP_ID = 'shop-uuid';
+
+  /** Echoes the page key into the subject, so tests can tell the emails apart. */
+  const buildEmailContent = (pageKey: string) => ({
+    subject: `subject:${pageKey}`,
+    texts: {
+      title: 'Дякуємо',
+      intro: 'Ми вже збираємо',
+      introWithName: 'Олена, ми вже збираємо',
+      footer: '',
+    },
+  });
 
   const manualPaymentConfig: Record<string, string | undefined> = {
     MANUAL_PAYMENT_RECIPIENT: 'ФОП Коваль О.П.',
@@ -24,6 +39,7 @@ describe('OrderEmailService', () => {
 
   const buildOrder = (overrides: Record<string, unknown> = {}): any => ({
     id: 'a1b2c3d4-0000-0000-0000-000000000000',
+    shopId: SHOP_ID,
     orderNumber: '48211',
     createdAt: new Date('2026-10-08T10:00:00Z'),
     firstName: 'Олена',
@@ -65,6 +81,11 @@ describe('OrderEmailService', () => {
     configService = {
       get: jest.fn((key: string) => manualPaymentConfig[key]),
     };
+    emailContentsService = {
+      getEmailContent: jest.fn((_shopId: string, pageKey: string) =>
+        Promise.resolve(buildEmailContent(pageKey)),
+      ),
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -72,6 +93,7 @@ describe('OrderEmailService', () => {
         { provide: MailService, useValue: mailService },
         { provide: OrderClientRepository, useValue: orderClientRepository },
         { provide: ConfigService, useValue: configService },
+        { provide: EmailContentsService, useValue: emailContentsService },
       ],
     }).compile();
 
@@ -94,8 +116,24 @@ describe('OrderEmailService', () => {
     const [{ to, subject, template, context }] =
       mailService.sendMail.mock.calls[0];
     expect(to).toBe('olena@example.com');
-    expect(subject).toBe('Замовлення #48211 прийнято');
+    expect(subject).toBe('subject:email-order-created');
     expect(template).toBe('order-created');
+    expect(emailContentsService.getEmailContent).toHaveBeenCalledWith(
+      SHOP_ID,
+      'email-order-created',
+      expect.objectContaining({
+        orderNumber: '48211',
+        orderDate: '8 жовтня 2026',
+        firstName: 'Олена',
+        itemsCount: 3,
+      }),
+    );
+    expect(context.subject).toBe('subject:email-order-created');
+    expect(context.texts).toEqual({
+      title: 'Дякуємо',
+      intro: 'Олена, ми вже збираємо',
+      footer: '',
+    });
     expect(context).toMatchObject({
       orderNumber: '48211',
       orderDate: '8 жовтня 2026',
@@ -160,6 +198,19 @@ describe('OrderEmailService', () => {
       phoneNumber: null,
     });
     expect(context.items[0]).toMatchObject({ name: '', oldTotal: null });
+    expect(context.texts.intro).toBe('Ми вже збираємо');
+  });
+
+  it('should use the neutral intro when the shop cleared the personal one', async () => {
+    emailContentsService.getEmailContent.mockResolvedValue({
+      subject: 'Тема',
+      texts: { intro: 'Ми вже збираємо' },
+    });
+
+    await service.sendOrderCreatedEmail(buildOrder());
+
+    const { context } = mailService.sendMail.mock.calls[0][0];
+    expect(context.texts).toEqual({ intro: 'Ми вже збираємо' });
   });
 
   it('should label unpaid card orders and tolerate missing items', async () => {
@@ -188,8 +239,18 @@ describe('OrderEmailService', () => {
     const [{ to, subject, template, context }] =
       mailService.sendMail.mock.calls[0];
     expect(to).toBe('olena@example.com');
-    expect(subject).toBe('Оплата замовлення #48211: реквізити');
+    expect(subject).toBe('subject:email-order-manual-payment');
     expect(template).toBe('order-manual-payment');
+    expect(emailContentsService.getEmailContent).toHaveBeenCalledTimes(1);
+    expect(emailContentsService.getEmailContent).toHaveBeenCalledWith(
+      SHOP_ID,
+      'email-order-manual-payment',
+      expect.objectContaining({
+        orderNumber: '48211',
+        paymentPhone: '+380671112233',
+      }),
+    );
+    expect(context.texts.intro).toBe('Олена, ми вже збираємо');
     expect(context).toMatchObject({
       orderNumber: '48211',
       firstName: 'Олена',
@@ -220,6 +281,11 @@ describe('OrderEmailService', () => {
       cardNumber: null,
       phone: null,
     });
+    expect(emailContentsService.getEmailContent).toHaveBeenCalledWith(
+      SHOP_ID,
+      'email-order-manual-payment',
+      expect.objectContaining({ paymentPhone: null }),
+    );
   });
 
   it('should skip manual payment email when the order has no email', async () => {
@@ -228,6 +294,7 @@ describe('OrderEmailService', () => {
     );
 
     expect(mailService.sendMail).not.toHaveBeenCalled();
+    expect(emailContentsService.getEmailContent).not.toHaveBeenCalled();
   });
 });
 

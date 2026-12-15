@@ -5,10 +5,11 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { MailService } from '../../../../core/mail/mail.service';
+import { CONTENT_PAGE_KEY } from '../../../content/constants/content-pages.constants';
+import { EmailContentsService } from '../../../content/services/email-contents/email-contents.service';
 import {
   CONTACT_EMAIL_TEMPLATE,
   CONTACT_MESSAGES,
-  contactEmailSubject,
 } from '../../constants/email.constants';
 import { CreateContactDto } from '../../dto/create-contact.dto';
 
@@ -19,6 +20,7 @@ export class ContactsService {
   constructor(
     private readonly mailService: MailService,
     private readonly configService: ConfigService,
+    private readonly emailContentsService: EmailContentsService,
   ) {}
 
   async sendContactMessage(dto: CreateContactDto): Promise<void> {
@@ -28,11 +30,18 @@ export class ContactsService {
       throw new InternalServerErrorException(CONTACT_MESSAGES.UNAVAILABLE);
     }
 
+    const content = await this.emailContentsService.getEmailContent(
+      dto.shopId,
+      CONTENT_PAGE_KEY.EMAIL_CONTACT_US,
+      { username: dto.username, contact: dto.contact },
+    );
+
     await this.mailService.sendMail({
       to: adminEmail,
-      subject: contactEmailSubject(dto.username),
+      subject: content.subject,
       template: CONTACT_EMAIL_TEMPLATE,
       context: {
+        ...content,
         username: dto.username,
         contact: dto.contact,
         message: dto.message,

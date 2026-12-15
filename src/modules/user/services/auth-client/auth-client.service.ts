@@ -52,6 +52,7 @@ export class AuthClientService {
         email,
         phone,
         purpose,
+        dto.shopId ?? null,
       );
       return { message: AUTH_MESSAGES.OTP_SENT };
     }
@@ -62,6 +63,7 @@ export class AuthClientService {
       email,
       phone,
       OtpPurpose.REGISTER,
+      dto.shopId ?? null,
     );
     return { message: AUTH_MESSAGES.OTP_SENT };
   }

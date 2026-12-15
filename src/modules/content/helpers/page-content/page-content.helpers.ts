@@ -63,6 +63,7 @@ export const toPageContentSummary = (
 ): PageContentSummary => ({
   key,
   label: CONTENT_PAGE_SCHEMAS[key].label,
+  group: CONTENT_PAGE_SCHEMAS[key].group,
   status: getPageStatus(row),
   publishedAt: row?.publishedAt ?? null,
   updatedAt: row?.updatedAt ?? null,

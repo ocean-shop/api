@@ -1,5 +1,8 @@
 import { CONTENT_PAGE_DEFAULTS } from '../../constants/content-defaults.constants';
-import { CONTENT_PAGE_STATUS } from '../../constants/content-pages.constants';
+import {
+  CONTENT_PAGE_GROUP,
+  CONTENT_PAGE_STATUS,
+} from '../../constants/content-pages.constants';
 import type { PageContent } from '../../entities/page-content.entity';
 import {
   getPageStatus,
@@ -110,6 +113,7 @@ describe('page content helpers', () => {
       expect(toPageContentSummary('faq', row)).toEqual({
         key: 'faq',
         label: 'Часті запитання',
+        group: CONTENT_PAGE_GROUP.SITE,
         status: CONTENT_PAGE_STATUS.PUBLISHED,
         publishedAt: PUBLISHED_AT,
         updatedAt: UPDATED_AT,
@@ -120,11 +124,18 @@ describe('page content helpers', () => {
       expect(toPageContentSummary('faq', null)).toEqual({
         key: 'faq',
         label: 'Часті запитання',
+        group: CONTENT_PAGE_GROUP.SITE,
         status: CONTENT_PAGE_STATUS.DEFAULT,
         publishedAt: null,
         updatedAt: null,
       });
     });
+  });
+
+  it('should put email pages in the email group', () => {
+    expect(toPageContentSummary('email-otp-code', null).group).toBe(
+      CONTENT_PAGE_GROUP.EMAIL,
+    );
   });
 
   describe('toPageContentResponse', () => {

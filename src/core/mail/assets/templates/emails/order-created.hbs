@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Замовлення #{{orderNumber}} прийнято</title>
+    <title>{{subject}}</title>
     <style>
       @media only screen and (max-width: 620px) {
         .wrap { width: 100% !important; max-width: 100% !important; }
@@ -42,8 +42,8 @@
                       </table>
                     </td>
                   </tr>
-                  <tr><td class="h1 ink" style="padding-top:20px;font-family:Arial, Helvetica, sans-serif;font-size:26px;line-height:32px;mso-line-height-rule:exactly;font-weight:bold;color:#111c2d;">Дякуємо, замовлення прийнято</td></tr>
-                  <tr><td class="ink" style="padding-top:10px;font-family:Arial, Helvetica, sans-serif;font-size:15px;line-height:23px;mso-line-height-rule:exactly;color:#3d4947;">{{#if firstName}}{{firstName}}, ми{{else}}Ми{{/if}} вже збираємо ваше замовлення <b style="color:#111c2d;">#{{orderNumber}}</b> від {{orderDate}}. Коли передамо його перевізнику, надішлемо трек-номер окремим листом і SMS.</td></tr>
+                  <tr><td class="h1 ink" style="padding-top:20px;font-family:Arial, Helvetica, sans-serif;font-size:26px;line-height:32px;mso-line-height-rule:exactly;font-weight:bold;color:#111c2d;">{{{texts.title}}}</td></tr>
+                  <tr><td class="ink" style="padding-top:10px;font-family:Arial, Helvetica, sans-serif;font-size:15px;line-height:23px;mso-line-height-rule:exactly;color:#3d4947;">{{{texts.intro}}}</td></tr>
                 </table>
               </td>
             </tr>
@@ -52,7 +52,7 @@
             <tr>
               <td class="card px" bgcolor="#ffffff" style="background:#ffffff;padding:8px 32px 0;">
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-                  <tr><td colspan="3" style="padding:18px 0 4px;font-family:Arial, Helvetica, sans-serif;font-size:12px;line-height:16px;letter-spacing:1px;text-transform:uppercase;font-weight:bold;color:#00685f;">Товари в замовленні</td></tr>
+                  <tr><td colspan="3" style="padding:18px 0 4px;font-family:Arial, Helvetica, sans-serif;font-size:12px;line-height:16px;letter-spacing:1px;text-transform:uppercase;font-weight:bold;color:#00685f;">{{{texts.itemsTitle}}}</td></tr>
                   {{#each items}}
                   <tr>
                     <td width="72" valign="top" style="padding:16px 0;{{#unless @last}}border-bottom:1px solid #e3ede9;{{/unless}}">
@@ -120,12 +120,12 @@
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                   <tr>
                     <td class="col" width="50%" valign="top" style="padding-right:12px;font-family:Arial, Helvetica, sans-serif;">
-                      <div style="font-size:12px;line-height:16px;letter-spacing:1px;text-transform:uppercase;font-weight:bold;color:#00685f;">Доставка</div>
+                      <div style="font-size:12px;line-height:16px;letter-spacing:1px;text-transform:uppercase;font-weight:bold;color:#00685f;">{{{texts.deliveryTitle}}}</div>
                       <div style="padding-top:8px;font-size:14px;line-height:21px;color:#111c2d;font-weight:bold;">{{shippingMethod}}</div>
                       <div style="font-size:14px;line-height:21px;color:#3d4947;">{{shippingNumber}}</div>
                     </td>
                     <td class="col" width="50%" valign="top" style="padding-left:12px;font-family:Arial, Helvetica, sans-serif;">
-                      <div style="font-size:12px;line-height:16px;letter-spacing:1px;text-transform:uppercase;font-weight:bold;color:#00685f;">Отримувач</div>
+                      <div style="font-size:12px;line-height:16px;letter-spacing:1px;text-transform:uppercase;font-weight:bold;color:#00685f;">{{{texts.recipientTitle}}}</div>
                       {{#if recipientName}}
                       <div style="padding-top:8px;font-size:14px;line-height:21px;color:#111c2d;font-weight:bold;">{{recipientName}}</div>
                       {{/if}}
@@ -139,14 +139,14 @@
               </td>
             </tr>
 
+            {{#if texts.footer}}
             <!-- footer -->
             <tr>
               <td class="px" style="padding:24px 32px 0;font-family:Arial, Helvetica, sans-serif;font-size:12.5px;line-height:19px;color:#5c6b68;">
-                Питання щодо замовлення? Відповідайте на цей лист або телефонуйте <a href="tel:0800300500" style="color:#00685f;">0 800 300 500</a> (безкоштовно, щодня 8:00–21:00).<br><br>
-                ТОВ «Оушен Шоп», вул. Велика Васильківська, 100, Київ, 03150.<br>
-                Цей лист надіслано, бо ви оформили замовлення на <a href="https://ocean.ua" style="color:#00685f;">ocean.ua</a>. <a href="https://ocean.ua/account/notifications" style="color:#00685f;">Налаштування розсилок</a>
+                {{{texts.footer}}}
               </td>
             </tr>
+            {{/if}}
 
           </table>
         </td>

@@ -7,7 +7,9 @@ import {
   formatMoney,
   formatOrderDate,
   getPaymentLabel,
+  pickOrderEmailIntro,
   toKopecks,
+  toOrderEmailValues,
 } from './order-email.helpers';
 
 describe('order-email.helpers', () => {
@@ -66,6 +68,61 @@ describe('order-email.helpers', () => {
       expect(
         getPaymentLabel({ paymentMethod: cardMethod, paymentStatus }),
       ).toBe(label);
+    });
+  });
+
+  describe('toOrderEmailValues', () => {
+    it('should pick the placeholder values from the email context', () => {
+      const result = toOrderEmailValues({
+        orderNumber: '48211',
+        orderDate: '8 жовтня 2026',
+        firstName: 'Олена',
+        total: '100 ₴',
+        itemsCount: 2,
+        items: [],
+        email: 'a@b.c',
+      } as any);
+
+      expect(result).toEqual({
+        orderNumber: '48211',
+        orderDate: '8 жовтня 2026',
+        firstName: 'Олена',
+        total: '100 ₴',
+        itemsCount: 2,
+      });
+    });
+  });
+
+  describe('pickOrderEmailIntro', () => {
+    const content = {
+      subject: 'Тема',
+      texts: { title: 'Т', intro: 'Ми', introWithName: 'Олена, ми' },
+    };
+
+    it('should use the personal intro when the name is known', () => {
+      expect(pickOrderEmailIntro(content, 'Олена')).toEqual({
+        subject: 'Тема',
+        texts: { title: 'Т', intro: 'Олена, ми' },
+      });
+    });
+
+    it('should use the neutral intro without a name', () => {
+      expect(pickOrderEmailIntro(content, null).texts.intro).toBe('Ми');
+    });
+
+    it('should use the neutral intro when the personal one is empty', () => {
+      const result = pickOrderEmailIntro(
+        { subject: 'Тема', texts: { intro: 'Ми', introWithName: '' } },
+        'Олена',
+      );
+
+      expect(result.texts).toEqual({ intro: 'Ми' });
+    });
+
+    it('should tolerate content without intros', () => {
+      expect(
+        pickOrderEmailIntro({ subject: 'Тема', texts: {} }, null).texts,
+      ).toEqual({ intro: '' });
     });
   });
 });

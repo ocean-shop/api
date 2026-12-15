@@ -26,6 +26,11 @@ export class EmailProcessor extends WorkerHost {
       return;
     }
 
-    await this.emailService.sendOtpEmailNow(job.data.email, job.data.code);
+    // Jobs queued before shopId existed carry none and use the defaults.
+    await this.emailService.sendOtpEmailNow(
+      job.data.email,
+      job.data.code,
+      job.data.shopId ?? null,
+    );
   }
 }
