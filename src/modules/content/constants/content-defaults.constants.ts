@@ -1,4 +1,5 @@
 import type { ContentDocument, ContentPageKey } from '../models/content.models';
+import { CONTENT_EMAIL_DEFAULTS } from './content-email-defaults.constants';
 import { CONTENT_PAGE_KEY } from './content-pages.constants';
 
 /*
@@ -519,4 +520,5 @@ export const CONTENT_PAGE_DEFAULTS: Readonly<
   [CONTENT_PAGE_KEY.TERMS]: TERMS_DEFAULTS,
   [CONTENT_PAGE_KEY.PRIVACY]: PRIVACY_DEFAULTS,
   [CONTENT_PAGE_KEY.PRODUCT_PERKS]: PRODUCT_PERKS_DEFAULTS,
+  ...CONTENT_EMAIL_DEFAULTS,
 };

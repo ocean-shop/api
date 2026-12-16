@@ -3,6 +3,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { JwtModule } from '@nestjs/jwt';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { ThrottlerModule } from '@nestjs/throttler';
+import { ContentModule } from '../content/content.module';
 import { User } from './entities/user.entity';
 import { Role } from './entities/role.entity';
 import { Permission } from './entities/permission.entity';
@@ -77,6 +78,7 @@ import { resolveOtpThrottleTracker } from './helpers/otp-throttle/otp-throttle.h
 @Global()
 @Module({
   imports: [
+    ContentModule,
     TypeOrmModule.forFeature([
       User,
       Role,

@@ -64,12 +64,13 @@ export class RequestOtpService {
     email: string | undefined,
     phone: string | undefined,
     purpose: OtpPurpose,
+    shopId: string | null = null,
   ): Promise<void> {
     const { code, codeHash } = await this.authService.generateOtpCodeAndHash();
     await this.authService.saveOtp(userId, codeHash, email, purpose);
 
     if (email) {
-      await this.emailService.sendOtpEmail(email, code);
+      await this.emailService.sendOtpEmail(email, code, shopId);
       return;
     }
 

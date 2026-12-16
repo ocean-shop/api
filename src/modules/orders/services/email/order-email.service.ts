@@ -1,29 +1,33 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { MailService } from '../../../../core/mail/mail.service';
+import { CONTENT_PAGE_KEY } from '../../../content/constants/content-pages.constants';
+import { EmailContentsService } from '../../../content/services/email-contents/email-contents.service';
 import {
   MANUAL_PAYMENT_CONFIG_KEYS,
   ORDER_CREATED_TEMPLATE,
   ORDER_ID_FALLBACK_LENGTH,
   ORDER_MANUAL_PAYMENT_TEMPLATE,
   SHIPPING_METHOD_LABELS,
-  orderCreatedSubject,
-  orderManualPaymentSubject,
 } from '../../constants/order-email.constants';
 import { OrderPaymentMethod } from '../../entities/enums/order.enum';
 import {
   formatMoney,
   formatOrderDate,
   getPaymentLabel,
+  pickOrderEmailIntro,
   toKopecks,
+  toOrderEmailValues,
 } from '../../helpers/order-email/order-email.helpers';
 import { Order } from '../../entities/order.entity';
 import {
   ManualPaymentDetails,
   OrderCreatedEmailContext,
   OrderEmailItem,
+  OrderEmailTemplateContext,
   OrderManualPaymentEmailContext,
 } from '../../models/order-email.models';
+import type { EmailTextValues } from '../../../content/models/content.models';
 import { OrderClientRepository } from '../../repositories/order/client/order-client.repository';
 
 @Injectable()
@@ -34,6 +38,7 @@ export class OrderEmailService {
     private readonly mailService: MailService,
     private readonly orderClientRepository: OrderClientRepository,
     private readonly configService: ConfigService,
+    private readonly emailContentsService: EmailContentsService,
   ) {}
 
   async sendOrderCreatedEmail(order: Order): Promise<void> {
@@ -48,11 +53,17 @@ export class OrderEmailService {
       return;
     }
 
+    const templateContext = await this.withContent(
+      order.shopId,
+      CONTENT_PAGE_KEY.EMAIL_ORDER_CREATED,
+      context,
+    );
+
     await this.mailService.sendMail({
       to: order.email,
-      subject: orderCreatedSubject(context.orderNumber),
+      subject: templateContext.subject,
       template: ORDER_CREATED_TEMPLATE,
-      context,
+      context: templateContext,
     });
     this.logger.log(`Sent order created email for order ${order.id}`);
   }
@@ -67,13 +78,38 @@ export class OrderEmailService {
       payment: this.getManualPaymentDetails(),
     };
 
+    const templateContext = await this.withContent(
+      order.shopId,
+      CONTENT_PAGE_KEY.EMAIL_ORDER_MANUAL_PAYMENT,
+      context,
+      { paymentPhone: context.payment.phone },
+    );
+
     await this.mailService.sendMail({
       to: email,
-      subject: orderManualPaymentSubject(context.orderNumber),
+      subject: templateContext.subject,
       template: ORDER_MANUAL_PAYMENT_TEMPLATE,
-      context,
+      context: templateContext,
     });
     this.logger.log(`Sent manual payment email for order ${order.id}`);
+  }
+
+  /** Adds the shop's copy of the email, filled with this order's values. */
+  private async withContent<TContext extends OrderCreatedEmailContext>(
+    shopId: string,
+    pageKey:
+      | typeof CONTENT_PAGE_KEY.EMAIL_ORDER_CREATED
+      | typeof CONTENT_PAGE_KEY.EMAIL_ORDER_MANUAL_PAYMENT,
+    context: TContext,
+    extraValues: EmailTextValues = {},
+  ): Promise<OrderEmailTemplateContext<TContext>> {
+    const content = await this.emailContentsService.getEmailContent(
+      shopId,
+      pageKey,
+      { ...toOrderEmailValues(context), ...extraValues },
+    );
+
+    return { ...context, ...pickOrderEmailIntro(content, context.firstName) };
   }
 
   private getManualPaymentDetails(): ManualPaymentDetails {

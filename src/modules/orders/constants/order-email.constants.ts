@@ -1,12 +1,11 @@
 import { OrderShippingMethod } from '../entities/enums/order.enum';
 
+/*
+ * The copy (subject, headings, paragraphs) of both emails is edited per shop in
+ * the admin: see `CONTENT_EMAIL_SCHEMAS` in the content module.
+ */
 export const ORDER_CREATED_TEMPLATE = 'order-created';
-export const orderCreatedSubject = (orderNumber: string): string =>
-  `Замовлення #${orderNumber} прийнято`;
-
 export const ORDER_MANUAL_PAYMENT_TEMPLATE = 'order-manual-payment';
-export const orderManualPaymentSubject = (orderNumber: string): string =>
-  `Оплата замовлення #${orderNumber}: реквізити`;
 
 /** Env keys holding the shop's bank details for manual (bank transfer) orders. */
 export const MANUAL_PAYMENT_CONFIG_KEYS = {

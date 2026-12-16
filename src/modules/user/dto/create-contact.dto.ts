@@ -1,5 +1,12 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsNotEmpty, IsString, Matches, MaxLength } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Matches,
+  MaxLength,
+} from 'class-validator';
 import {
   CONTACT_REGEX,
   VALIDATION_MESSAGES,
@@ -29,4 +36,14 @@ export class CreateContactDto {
   @IsNotEmpty()
   @MaxLength(5000)
   readonly message: string;
+
+  @ApiPropertyOptional({
+    example: '3f1c2b9e-8a4d-4e2f-9b1a-2c3d4e5f6a7b',
+    format: 'uuid',
+    description:
+      'Shop the message is sent from; picks its email copy, the defaults without it',
+  })
+  @IsOptional()
+  @IsUUID()
+  readonly shopId?: string;
 }

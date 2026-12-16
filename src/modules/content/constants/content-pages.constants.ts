@@ -1,7 +1,18 @@
 /**
- * Every storefront page (or page section) whose copy shop managers can edit.
- * The value is the stable key stored in `page_contents.page_key` and used by
- * the storefronts, so renaming one needs a data migration.
+ * Transactional emails whose copy shop managers can edit. The emails render
+ * the published copy (or the defaults) into `core/mail` templates.
+ */
+export const CONTENT_EMAIL_PAGE_KEY = {
+  EMAIL_ORDER_CREATED: 'email-order-created',
+  EMAIL_ORDER_MANUAL_PAYMENT: 'email-order-manual-payment',
+  EMAIL_OTP_CODE: 'email-otp-code',
+  EMAIL_CONTACT_US: 'email-contact-us',
+} as const;
+
+/**
+ * Every storefront page (or page section) and email whose copy shop managers
+ * can edit. The value is the stable key stored in `page_contents.page_key` and
+ * used by the storefronts, so renaming one needs a data migration.
  */
 export const CONTENT_PAGE_KEY = {
   /** Shop-wide info: contacts, socials, footer, SEO. Read on every page. */
@@ -17,9 +28,16 @@ export const CONTENT_PAGE_KEY = {
   TERMS: 'terms',
   PRIVACY: 'privacy',
   PRODUCT_PERKS: 'product-perks',
+  ...CONTENT_EMAIL_PAGE_KEY,
 } as const;
 
 export const CONTENT_PAGE_KEYS = Object.values(CONTENT_PAGE_KEY);
+
+/** Where the copy shows up; the admin lists the groups separately. */
+export const CONTENT_PAGE_GROUP = {
+  SITE: 'site',
+  EMAIL: 'email',
+} as const;
 
 /** Matches the `page_key` column. */
 export const CONTENT_PAGE_KEY_MAX_LENGTH = 64;

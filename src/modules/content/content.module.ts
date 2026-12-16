@@ -7,10 +7,14 @@ import { PageContentsController } from './controllers/page-contents/admin/page-c
 import { PageContentsClientController } from './controllers/page-contents/client/page-contents-client.controller';
 import { PageContent } from './entities/page-content.entity';
 import { PageContentRepository } from './repositories/page-content/page-content.repository';
+import { EmailContentsService } from './services/email-contents/email-contents.service';
 import { PageContentsService } from './services/page-contents/admin/page-contents.service';
 import { PageContentsClientService } from './services/page-contents/client/page-contents-client.service';
 
-/** Editable storefront copy: page schemas, drafts and published content. */
+/**
+ * Editable storefront and email copy: page schemas, drafts and published
+ * content. Exports `EmailContentsService` for the modules that send emails.
+ */
 @Module({
   imports: [TypeOrmModule.forFeature([PageContent])],
   controllers: [
@@ -22,8 +26,10 @@ import { PageContentsClientService } from './services/page-contents/client/page-
     PageContentsService,
     PageContentsClientService,
     PageContentRepository,
+    EmailContentsService,
     JwtAuthGuard,
     RolesGuard,
   ],
+  exports: [EmailContentsService],
 })
 export class ContentModule {}
