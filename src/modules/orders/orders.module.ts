@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { ContentModule } from '../content/content.module';
 import { JwtAuthGuard } from '../user/guards/jwt-auth/jwt-auth.guard';
 import { OptionalJwtAuthGuard } from '../user/guards/optional-jwt-auth/optional-jwt-auth.guard';
 import { RolesGuard } from '../user/guards/roles/roles.guard';
@@ -29,6 +30,7 @@ import { QuickOrdersClientService } from './services/quick-orders/client/quick-o
 
 @Module({
   imports: [
+    ContentModule,
     TypeOrmModule.forFeature([
       Order,
       OrderProduct,

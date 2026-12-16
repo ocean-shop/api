@@ -143,6 +143,7 @@ describe('RequestOtpService', () => {
       expect(emailService.sendOtpEmail).toHaveBeenCalledWith(
         'test@example.com',
         '1234',
+        null,
       );
       expect(result).toEqual({ message: 'OTP-код успішно надіслано' });
     });

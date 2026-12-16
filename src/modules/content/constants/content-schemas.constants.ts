@@ -4,7 +4,9 @@ import type {
   ContentPageSchema,
   ContentSelectOption,
 } from '../models/content.models';
+import { CONTENT_EMAIL_SCHEMAS } from './content-email-schemas.constants';
 import {
+  CONTENT_PAGE_GROUP,
   CONTENT_PAGE_KEY,
   CONTENT_TEXT_LIMITS,
 } from './content-pages.constants';
@@ -195,6 +197,7 @@ export const CONTENT_PAGE_SCHEMAS: Readonly<
 > = {
   [CONTENT_PAGE_KEY.SITE]: {
     label: 'Загальна інформація',
+    group: CONTENT_PAGE_GROUP.SITE,
     paths: ['/'],
     fields: [
       {
@@ -317,6 +320,7 @@ export const CONTENT_PAGE_SCHEMAS: Readonly<
 
   [CONTENT_PAGE_KEY.HOME_HERO]: {
     label: 'Головна: банер',
+    group: CONTENT_PAGE_GROUP.SITE,
     paths: ['/'],
     fields: [
       {
@@ -393,6 +397,7 @@ export const CONTENT_PAGE_SCHEMAS: Readonly<
 
   [CONTENT_PAGE_KEY.HOME_ABOUT]: {
     label: 'Головна: про магазин',
+    group: CONTENT_PAGE_GROUP.SITE,
     paths: ['/'],
     fields: [
       {
@@ -431,6 +436,7 @@ export const CONTENT_PAGE_SCHEMAS: Readonly<
 
   [CONTENT_PAGE_KEY.ABOUT]: {
     label: 'Про нас',
+    group: CONTENT_PAGE_GROUP.SITE,
     paths: ['/about'],
     fields: [
       PAGE_TITLE_FIELD,
@@ -458,6 +464,7 @@ export const CONTENT_PAGE_SCHEMAS: Readonly<
 
   [CONTENT_PAGE_KEY.CONTACTS]: {
     label: 'Контакти',
+    group: CONTENT_PAGE_GROUP.SITE,
     paths: ['/contacts'],
     fields: [
       PAGE_TITLE_FIELD,
@@ -538,6 +545,7 @@ export const CONTENT_PAGE_SCHEMAS: Readonly<
 
   [CONTENT_PAGE_KEY.DELIVERY]: {
     label: 'Доставка та оплата',
+    group: CONTENT_PAGE_GROUP.SITE,
     paths: ['/delivery'],
     fields: [
       PAGE_TITLE_FIELD,
@@ -566,6 +574,7 @@ export const CONTENT_PAGE_SCHEMAS: Readonly<
 
   [CONTENT_PAGE_KEY.FAQ]: {
     label: 'Часті запитання',
+    group: CONTENT_PAGE_GROUP.SITE,
     paths: ['/faq'],
     fields: [
       PAGE_TITLE_FIELD,
@@ -600,6 +609,7 @@ export const CONTENT_PAGE_SCHEMAS: Readonly<
 
   [CONTENT_PAGE_KEY.LOYALTY]: {
     label: 'Програма лояльності',
+    group: CONTENT_PAGE_GROUP.SITE,
     paths: ['/loyalty'],
     fields: [
       PAGE_TITLE_FIELD,
@@ -662,6 +672,7 @@ export const CONTENT_PAGE_SCHEMAS: Readonly<
 
   [CONTENT_PAGE_KEY.RETURNS]: {
     label: 'Повернення товару',
+    group: CONTENT_PAGE_GROUP.SITE,
     paths: ['/returns'],
     fields: [
       PAGE_TITLE_FIELD,
@@ -709,18 +720,21 @@ export const CONTENT_PAGE_SCHEMAS: Readonly<
 
   [CONTENT_PAGE_KEY.TERMS]: {
     label: 'Публічна оферта',
+    group: CONTENT_PAGE_GROUP.SITE,
     paths: ['/terms'],
     fields: LEGAL_DOCUMENT_FIELDS,
   },
 
   [CONTENT_PAGE_KEY.PRIVACY]: {
     label: 'Політика конфіденційності',
+    group: CONTENT_PAGE_GROUP.SITE,
     paths: ['/privacy'],
     fields: LEGAL_DOCUMENT_FIELDS,
   },
 
   [CONTENT_PAGE_KEY.PRODUCT_PERKS]: {
     label: 'Товар: переваги покупки',
+    group: CONTENT_PAGE_GROUP.SITE,
     paths: ['/product'],
     fields: [
       {
@@ -742,4 +756,6 @@ export const CONTENT_PAGE_SCHEMAS: Readonly<
       },
     ],
   },
+
+  ...CONTENT_EMAIL_SCHEMAS,
 };

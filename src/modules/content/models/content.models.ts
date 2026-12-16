@@ -1,10 +1,19 @@
+import { CONTENT_EMAIL_VARIABLE_FORMAT } from '../constants/content-email.constants';
 import {
+  CONTENT_EMAIL_PAGE_KEY,
+  CONTENT_PAGE_GROUP,
   CONTENT_PAGE_KEY,
   CONTENT_PAGE_STATUS,
 } from '../constants/content-pages.constants';
 
 export type ContentPageKey =
   (typeof CONTENT_PAGE_KEY)[keyof typeof CONTENT_PAGE_KEY];
+
+export type ContentEmailPageKey =
+  (typeof CONTENT_EMAIL_PAGE_KEY)[keyof typeof CONTENT_EMAIL_PAGE_KEY];
+
+export type ContentPageGroup =
+  (typeof CONTENT_PAGE_GROUP)[keyof typeof CONTENT_PAGE_GROUP];
 
 export type ContentPageStatus =
   (typeof CONTENT_PAGE_STATUS)[keyof typeof CONTENT_PAGE_STATUS];
@@ -99,11 +108,28 @@ export type ContentField =
 
 export type ContentFieldKind = ContentField['kind'];
 
+export type ContentEmailVariableFormat =
+  (typeof CONTENT_EMAIL_VARIABLE_FORMAT)[keyof typeof CONTENT_EMAIL_VARIABLE_FORMAT];
+
+/** A `{key}` placeholder an email text may contain. */
+export type ContentEmailVariable = {
+  key: string;
+  /** Ukrainian description the admin shows next to the placeholder. */
+  label: string;
+  /** How the value is rendered into the HTML body; plain text by default. */
+  format?: ContentEmailVariableFormat;
+  /** Another variable whose value is used when this one is empty. */
+  fallback?: string;
+};
+
 export type ContentPageSchema = {
   /** Ukrainian page name for the admin menu. */
   label: string;
+  group: ContentPageGroup;
   /** Storefront paths that render this content, for the admin preview. */
   paths: readonly string[];
+  /** Placeholders the texts accept; emails only. */
+  variables?: readonly ContentEmailVariable[];
   fields: readonly ContentField[];
 };
 
@@ -128,6 +154,7 @@ export type ContentSchemaResponse = ContentPageSchema & {
 export type PageContentSummary = {
   key: ContentPageKey;
   label: string;
+  group: ContentPageGroup;
   status: ContentPageStatus;
   publishedAt: Date | null;
   updatedAt: Date | null;
@@ -144,3 +171,20 @@ export type PageContentResponse = PageContentSummary & {
 export type PageContentsClientResponse = Partial<
   Record<ContentPageKey, ContentDocument>
 >;
+
+/** Raw values for an email's `{key}` placeholders; empty ones render as ''. */
+export type EmailTextValues = Readonly<
+  Record<string, string | number | null | undefined>
+>;
+
+/** An email's copy ready for its Handlebars template. */
+export type EmailContent = {
+  /** Plain-text subject with the placeholders filled in. */
+  subject: string;
+  /**
+   * Every other schema field as safe HTML (escaped text, filled placeholders,
+   * links, `<br>` for line breaks), for `{{{texts.<key>}}}`. Empty optional
+   * fields are ''.
+   */
+  texts: Record<string, string>;
+};

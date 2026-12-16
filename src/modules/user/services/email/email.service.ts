@@ -7,10 +7,11 @@ import {
   SEND_OTP_EMAIL_JOB,
 } from '../../../../core/queue/constants/queue.constants';
 import { isEmailQueueEnabled } from '../../../../core/queue/helpers/queue/queue.helpers';
+import { CONTENT_PAGE_KEY } from '../../../content/constants/content-pages.constants';
+import { EmailContentsService } from '../../../content/services/email-contents/email-contents.service';
 import {
   DEFAULT_OTP_EXPIRE_MS,
   MS_PER_MINUTE,
-  OTP_EMAIL_SUBJECT,
   OTP_EMAIL_TEMPLATE,
 } from '../../constants/email.constants';
 import { SendOtpEmailJobData } from '../../models/email.models';
@@ -21,31 +22,44 @@ export class EmailService {
 
   constructor(
     private readonly mailService: MailService,
+    private readonly emailContentsService: EmailContentsService,
     // Optional: the queue provider only exists when EMAIL_QUEUE_ENABLED=true.
     @Optional()
     @InjectQueue(EMAIL_QUEUE)
     private readonly emailQueue: Queue<SendOtpEmailJobData> | null = null,
   ) {}
 
-  async sendOtpEmail(email: string, code: string): Promise<void> {
+  async sendOtpEmail(
+    email: string,
+    code: string,
+    shopId: string | null = null,
+  ): Promise<void> {
     if (isEmailQueueEnabled() && this.emailQueue) {
-      await this.emailQueue.add(SEND_OTP_EMAIL_JOB, { email, code });
+      await this.emailQueue.add(SEND_OTP_EMAIL_JOB, { email, code, shopId });
       this.logger.log(`Queued OTP email for ${email}`);
       return;
     }
 
-    await this.sendOtpEmailNow(email, code);
+    await this.sendOtpEmailNow(email, code, shopId);
   }
 
-  async sendOtpEmailNow(email: string, code: string): Promise<void> {
+  async sendOtpEmailNow(
+    email: string,
+    code: string,
+    shopId: string | null = null,
+  ): Promise<void> {
+    const expiresInMinutes = this.getOtpExpiryMinutes();
+    const content = await this.emailContentsService.getEmailContent(
+      shopId,
+      CONTENT_PAGE_KEY.EMAIL_OTP_CODE,
+      { expiresInMinutes },
+    );
+
     await this.mailService.sendMail({
       to: email,
-      subject: OTP_EMAIL_SUBJECT,
+      subject: content.subject,
       template: OTP_EMAIL_TEMPLATE,
-      context: {
-        code,
-        expiresInMinutes: this.getOtpExpiryMinutes(),
-      },
+      context: { ...content, code, expiresInMinutes },
     });
     this.logger.log(`Sent OTP email to ${email}`);
   }

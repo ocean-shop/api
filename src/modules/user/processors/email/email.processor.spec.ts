@@ -32,6 +32,21 @@ describe('EmailProcessor', () => {
   it('should send the OTP email for a send-otp-email job', async () => {
     const job = {
       name: SEND_OTP_EMAIL_JOB,
+      data: { email: 'test@example.com', code: '2110', shopId: 'shop-1' },
+    } as Job<SendOtpEmailJobData>;
+
+    await processor.process(job);
+
+    expect(emailService.sendOtpEmailNow).toHaveBeenCalledWith(
+      'test@example.com',
+      '2110',
+      'shop-1',
+    );
+  });
+
+  it('should use the default copy for jobs queued without a shop', async () => {
+    const job = {
+      name: SEND_OTP_EMAIL_JOB,
       data: { email: 'test@example.com', code: '2110' },
     } as Job<SendOtpEmailJobData>;
 
@@ -40,6 +55,7 @@ describe('EmailProcessor', () => {
     expect(emailService.sendOtpEmailNow).toHaveBeenCalledWith(
       'test@example.com',
       '2110',
+      null,
     );
   });
 

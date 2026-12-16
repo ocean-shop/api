@@ -1,3 +1,5 @@
+import type { EmailContent } from '../../content/models/content.models';
+
 export type OrderEmailItem = {
   name: string;
   imageUrl: string | null;
@@ -34,3 +36,6 @@ export type ManualPaymentDetails = {
 export type OrderManualPaymentEmailContext = OrderCreatedEmailContext & {
   payment: ManualPaymentDetails;
 };
+
+/** What a template gets: the order data plus the shop's rendered copy. */
+export type OrderEmailTemplateContext<TContext> = TContext & EmailContent;

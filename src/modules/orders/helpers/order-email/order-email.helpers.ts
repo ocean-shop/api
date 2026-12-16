@@ -12,6 +12,11 @@ import {
   OrderPaymentStatus,
 } from '../../entities/enums/order.enum';
 import { Order } from '../../entities/order.entity';
+import type {
+  EmailContent,
+  EmailTextValues,
+} from '../../../content/models/content.models';
+import type { OrderCreatedEmailContext } from '../../models/order-email.models';
 
 const moneyFormatter = new Intl.NumberFormat(EMAIL_LOCALE, {
   maximumFractionDigits: MONEY_FRACTION_DIGITS,
@@ -52,3 +57,33 @@ export function getPaymentLabel(
     ? PAYMENT_LABELS.CARD_PAID
     : PAYMENT_LABELS.CARD_UNPAID;
 }
+
+/** Values for the `{orderNumber}`-style placeholders of the order emails. */
+export const toOrderEmailValues = (
+  context: OrderCreatedEmailContext,
+): EmailTextValues => ({
+  orderNumber: context.orderNumber,
+  orderDate: context.orderDate,
+  firstName: context.firstName,
+  total: context.total,
+  itemsCount: context.itemsCount,
+});
+
+/**
+ * The template shows one intro: the personal one when the customer gave a
+ * name and the shop filled it in, the neutral one otherwise.
+ */
+export const pickOrderEmailIntro = (
+  content: EmailContent,
+  firstName: string | null,
+): EmailContent => {
+  const { intro = '', introWithName = '', ...texts } = content.texts;
+
+  return {
+    subject: content.subject,
+    texts: {
+      ...texts,
+      intro: firstName && introWithName ? introWithName : intro,
+    },
+  };
+};

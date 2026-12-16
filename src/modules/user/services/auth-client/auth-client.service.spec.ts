@@ -110,9 +110,32 @@ describe('AuthClientService', () => {
         'client@example.com',
         undefined,
         OtpPurpose.LOGIN,
+        null,
       );
       expect(authClientRepository.createUser).not.toHaveBeenCalled();
       expect(result).toEqual({ message: 'OTP-код успішно надіслано' });
+    });
+
+    it('should pass the shop to the OTP email when the storefront sends it', async () => {
+      authClientRepository.findByEmailOrPhone.mockResolvedValue({
+        id: 'uuid',
+        isActive: true,
+        role: { name: 'user' },
+      });
+      authService.isUserVerified.mockReturnValue(true);
+
+      await service.requestOtp({
+        login: 'client@example.com',
+        shopId: 'shop-uuid',
+      });
+
+      expect(requestOtpService.createAndSendOtp).toHaveBeenCalledWith(
+        'uuid',
+        'client@example.com',
+        undefined,
+        OtpPurpose.LOGIN,
+        'shop-uuid',
+      );
     });
 
     it('should send REGISTER OTP to an existing unverified client', async () => {
@@ -134,6 +157,7 @@ describe('AuthClientService', () => {
         undefined,
         '+380991112233',
         OtpPurpose.REGISTER,
+        null,
       );
     });
 
@@ -180,6 +204,7 @@ describe('AuthClientService', () => {
         undefined,
         '0991112233',
         OtpPurpose.REGISTER,
+        null,
       );
       expect(result).toEqual({ message: 'OTP-код успішно надіслано' });
     });
